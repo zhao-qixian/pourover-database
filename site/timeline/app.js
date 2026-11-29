@@ -8,9 +8,9 @@ function input(cls,key,value,label,placeholder=''){const node=document.createEle
 function decimalParts(value){const [m,e='0']=String(value).toLowerCase().split('e'),[whole,fraction='']=m.split('.'),scale=fraction.length-Number(e);return [BigInt(whole+fraction)*10n**BigInt(Math.max(0,-scale)),10n**BigInt(Math.max(0,scale))];}
 function oneDecimal(value,divisor=1){const [a,b]=decimalParts(value),[c,d]=decimalParts(divisor),n=a*d*10n,den=b*c,q=(2n*n+den)/(2n*den);return String(q/10n)+(q%10n?'.'+String(q%10n):'');}
 const amountKey=s=>s.kind==='液'?'yield_g':'water_g';
-const amountText=s=>s.amount==null?'':s.calculated?.[amountKey(s)]?oneDecimal(s.amount):String(s.amount);
-const tempText=s=>s.temp==null?'':s.calculated?.temperature_c?oneDecimal(s.temp):String(s.temp);
-function ratioValue(s){return s.amount==null||!(dose>0)?'':`1:${oneDecimal(s.amount,dose)}`;}
+const amountText=s=>readonly&&s.display?.[amountKey(s)]!=null?s.display[amountKey(s)]:s.amount==null?'':s.calculated?.[amountKey(s)]?oneDecimal(s.amount):String(s.amount);
+const tempText=s=>readonly&&s.display?.temperature_c!=null?s.display.temperature_c:s.temp==null?'':s.calculated?.temperature_c?oneDecimal(s.temp):String(s.temp);
+function ratioValue(s){if(readonly&&s.display?.ratio!=null)return s.display.ratio;return s.amount==null||!(dose>0)?'':`1:${oneDecimal(s.amount,dose)}`;}
 function render(){host.replaceChildren();stages.forEach((s,i)=>{
  const row=document.createElement('div');row.className='stage';row.dataset.index=i;
  const stageLabel=names[i]||`第${i+1}段`;const title=document.createElement('div');title.className='stage-name';title.textContent=stageLabel;row.append(title);if(!readonly){const del=document.createElement('button');del.className='remove-stage';del.textContent='删除';del.setAttribute('aria-label',`删除第${i+1}段`);del.onclick=()=>{stages.splice(i,1);render();emit()};const actions=document.createElement('div');actions.className='stage-actions';const insert=document.createElement('button');insert.className='insert-stage';insert.textContent='插入';insert.setAttribute('aria-label','在第'+(i+1)+'段下方插入一段');insert.onclick=()=>{stages.splice(i+1,0,newStage());render();emit()};actions.append(del,insert);title.append(actions);}
