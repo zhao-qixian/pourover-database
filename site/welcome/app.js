@@ -3,7 +3,7 @@
  const local=typeof window.__podLocalTheme==='string';
  if(window.__podWelcomeInitialized){if(local){try{localStorage.setItem('pour-over-theme',window.__podLocalTheme)}catch{}document.querySelector('#welcome')?.setAttribute('data-theme',window.__podLocalTheme);}return;}
  window.__podWelcomeInitialized=true;
- let theme=local?window.__podLocalTheme:document.documentElement.dataset.theme||'dark';
+ let theme=local?window.__podLocalTheme:document.documentElement.dataset.theme||'light';
  try{theme=localStorage.getItem('pour-over-theme')||theme}catch{}
  const overlay=document.createElement('section');overlay.id='welcome';overlay.className='one';overlay.dataset.theme=theme;
  overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label','欢迎来到 Pour Over Database');overlay.tabIndex=-1;
@@ -28,5 +28,5 @@
   // Restore the remembered palette through the existing toggle, once per load.
   let done=false;const restore=()=>{const toggle=document.querySelector('.st-key-theme_switch input');if(!toggle||done)return;done=true;if(toggle.checked!==(theme==='light'))toggle.click();observer.disconnect()};
   const observer=new MutationObserver(restore);observer.observe(document.body,{childList:true,subtree:true});restore();setTimeout(()=>observer.disconnect(),10000);
- }else new MutationObserver(()=>{overlay.dataset.theme=document.documentElement.dataset.theme||'dark'}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+ }else new MutationObserver(()=>{overlay.dataset.theme=document.documentElement.dataset.theme||'light'}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 })();

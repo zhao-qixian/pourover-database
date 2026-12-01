@@ -10,7 +10,7 @@ function setTheme(light){
  const frame=document.querySelector('#flavor-frame');
  frame?.contentWindow?.postMessage({type:'public-flavors:theme',theme:light?'light':'dark'},location.origin);
 }
-let savedTheme='dark';try{savedTheme=localStorage.getItem('pour-over-theme')||'dark'}catch{}
+let savedTheme='light';try{savedTheme=localStorage.getItem('pour-over-theme')||'light'}catch{}
 setTheme(savedTheme==='light');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const val=f=>f?.value, coffee=r=>r.coffee||r.result?.coffee||{}, brew=r=>r.result?.brew||{};
