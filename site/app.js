@@ -227,7 +227,7 @@ function stages(items,dose,displays=[]){
  const data=list.map((s,i)=>{const start=val(s.start_seconds),duration=val(s.pour_seconds),wait=val(s.wait_seconds),stop=val(s.pour_end_seconds)??(start!=null&&duration!=null?start+duration:null),water=val(s.water_g),output=val(s.yield_g);return {uid:String(i),start,pourEnd:stop,end:val(s.end_seconds)??(stop!=null&&wait!=null?stop+wait:(i+1<list.length?val(list[i+1].start_seconds):total)),water_g:water,yield_g:output,kind:output!=null?'液':'水',amount:output??water,temp:val(s.temperature_c),method:val(s.technique)||'',ratio:null,display:displays[i]||{}};});
  for(const key of timelinePayloads.keys())if(!document.getElementById(key))timelinePayloads.delete(key);
  timelinePayloads.set(id,{stages:data,dose,readonly:true,mobile:timelinePhone.matches,context:id,theme:document.documentElement.dataset.theme});
- return '<iframe class="timeline-frame" id="'+id+'" title="分段冲煮方案" src="./timeline/index.html?v=e2c4363388162d85" style="width:100%;height:'+Math.max(140,list.length*125)+'px;border:0;display:block"></iframe>';
+ return '<iframe class="timeline-frame" id="'+id+'" title="分段冲煮方案" src="./timeline/index.html?v=9f7300753deb73ed" style="width:100%;height:'+Math.max(140,list.length*125)+'px;border:0;display:block"></iframe>';
 }
 window.addEventListener('message',e=>{if(e.origin!==location.origin)return;const frame=[...document.querySelectorAll('.timeline-frame')].find(f=>f.contentWindow===e.source);if(!frame)return;if(e.data?.type==='timeline:ready'){e.source.postMessage({type:'timeline:data',data:timelinePayloads.get(frame.id)},location.origin);installBrewSwipe(frame.contentDocument,frame);}if(e.data?.type==='timeline:height'&&Number.isFinite(e.data.height))frame.style.height=Math.max(60,Math.min(20000,e.data.height))+'px';});
 new MutationObserver(()=>{document.querySelectorAll('.timeline-frame').forEach(f=>f.contentWindow?.postMessage({type:'timeline:theme',theme:document.documentElement.dataset.theme},location.origin));}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
@@ -388,7 +388,10 @@ function route(){
  closeSelect();
  const previous=page,scroll=$('.items')?.scrollTop||0,m=location.hash.match(/^#\/(brews|beans|terms|flavors|impressions)(?:\/([\w-]+))?(?:\?tab=(flavors))?$/);
  if($('#lightbox').open)closeImage();
- page=m?.[1]||(location.hash?'brews':'impressions');selected=Number(m?.[2]||selections[page]||0);if(previous!==page)tab=0;
+ page=m?.[1]||(location.hash?'brews':'impressions');
+ // A blocked/failed decorative module must never hide the usable archive.
+ if(page==='impressions'&&typeof window.updateImpression!=='function')page='brews';
+ selected=Number(m?.[2]||selections[page]||0);if(previous!==page)tab=0;
  if(mobileDetailTarget!==page+'/'+selected)mobileDetailTarget=null;
  document.body.dataset.page=page;document.body.classList.remove('sidebar-mobile-open');
  document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',a.dataset.page===page?'page':'false'));
@@ -494,10 +497,17 @@ function sidebar(open){document.body.classList.toggle('sidebar-closed',!open);do
 window.addEventListener('hashchange',()=>{if(db)route()});
 $('#lightbox').addEventListener('cancel',e=>{e.preventDefault();closeImage()});
 (async()=>{try{
+ // Let all deferred UI modules either load or fail before selecting the landing page.
+ if(document.readyState==='loading'||document.readyState==='interactive')await new Promise(resolve=>document.addEventListener('DOMContentLoaded',resolve,{once:true}));
  let response=await fetch('./publication.json',{cache:'no-cache'});if(!response.ok)throw Error('无法读取发布信息');manifest=await response.json();
  db=await verifiedJson(manifest.index_snapshot||manifest.snapshot);if(db.schema!==1)throw Error('不支持的数据版本');
  indexFlavors();
  state.terms.kind=[...new Set(db.terms.map(t=>t.kind))].sort()[0]||'';
  $('#updated').textContent='更新于 '+new Date(manifest.published_at).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})+'（北京时间）';
  route();
-}catch(error){$('#detail').textContent=error.message;$('#detail').classList.add('error')}})();
+}catch(error){
+ document.body.dataset.page='error';
+ const scene=$('#impression-page');if(scene)scene.hidden=true;
+ $('#title').textContent='暂时无法载入';
+ $('#detail').textContent=error.message+'。请刷新重试。';$('#detail').classList.add('error');
+}})();
