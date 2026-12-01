@@ -1,4 +1,5 @@
 (()=>{
+ if(typeof window.__podLocalTheme!=='string'&&(!location.hash||location.hash==='#/impressions')){document.documentElement.classList.remove('pod-welcome-boot');clearTimeout(window.__podBootFallback);return;}
  const local=typeof window.__podLocalTheme==='string';
  if(window.__podWelcomeInitialized){if(local){try{localStorage.setItem('pour-over-theme',window.__podLocalTheme)}catch{}document.querySelector('#welcome')?.setAttribute('data-theme',window.__podLocalTheme);}return;}
  window.__podWelcomeInitialized=true;

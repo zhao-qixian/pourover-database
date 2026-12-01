@@ -6,3 +6,11 @@ html,body{background:var(--bg)}.shell{max-width:none}.top{padding-top:4px}
 [data-theme=light] .tooltip{background:#EFE3D3}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 @media(max-width:800px){.layout{grid-template-columns:minmax(0,1fr)}.toolbar .search{max-width:none}.stats{flex-wrap:wrap;gap:12px}.top{flex-direction:column}.panel{padding:14px}}
+
+/* Preview only. The space between panels must reveal the moving background. */
+html,body,#app,.shell{background:transparent!important}
+body{text-shadow:0 1px 2px var(--bg),0 2px 10px var(--bg)}
+button,input,select{text-shadow:inherit}
+.panel{background:var(--panel)!important;opacity:1;text-shadow:none}
+.tooltip,.color-context-menu,.record-modal article{ text-shadow:none }
+.top h1,.top h2{background:transparent;box-shadow:none}

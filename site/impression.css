@@ -1,0 +1,31 @@
+/* Preview only: alpha belongs to surfaces, never to their text or children. */
+body{isolation:isolate}
+#impression-background{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:0;pointer-events:none;display:block}
+#main{position:relative;z-index:1;background:transparent;text-shadow:0 1px 2px var(--bg),0 2px 10px var(--bg)}
+/* Inherit the soft halo only in unframed content; framed content stays crisp. */
+.content-card,.narrow-photo,#list-results .item,.popover-panel,.select-menu,.mobile-filter-panel{ text-shadow:none }
+body:is([data-page=brews],[data-page=beans]) .content-card,
+body:is([data-page=brews],[data-page=beans]) .narrow-photo,
+body:is([data-page=brews],[data-page=beans]) #list-results .item:not(.active){background:color-mix(in srgb,var(--card-bg) 90%,transparent)}
+body:is([data-page=brews],[data-page=beans]) #sidebar{background:color-mix(in srgb,var(--panel) 90%,transparent)}
+body:is([data-page=brews],[data-page=beans]) #list-results .item.active{background:color-mix(in srgb,var(--accent) 90%,transparent)}
+/* Tint only the existing 11.2px gaps, without stacking another fill under cards. */
+body:is([data-page=brews],[data-page=beans]) #list-results .items>.item{position:relative}
+body:is([data-page=brews],[data-page=beans]) #list-results .items>.item:not(:last-child)::after{content:"";position:absolute;left:-1px;right:-1px;top:calc(100% + 1px);height:11.2px;background:color-mix(in srgb,var(--bg) 50%,transparent);pointer-events:none}
+body:is([data-page=brews],[data-page=beans]) .popover-panel,
+body:is([data-page=brews],[data-page=beans]) .select-menu,
+body:is([data-page=brews],[data-page=beans]) .mobile-filter-panel{background:color-mix(in srgb,var(--panel) 90%,transparent)}
+.content-card .timeline-frame{background:transparent!important}
+#title,.brew-title-row h2,.bean-title{width:fit-content;max-width:100%;background:transparent;border:0;box-shadow:none}
+.brew-meta,.bean-mobile-meta,.brew-date{background:transparent;border:0;box-shadow:none;width:fit-content;max-width:100%}
+.tabs button{background:transparent}
+/* Form controls do not inherit text-shadow from their surrounding text. */
+#main :is(button,input,select){text-shadow:inherit}
+body[data-page=flavors] #sidebar{background:var(--panel)}
+body[data-page=flavors] #flavor-workspace,body[data-page=flavors] #flavor-frame{background:transparent}
+/* Match the embedded document's scheme so Chromium keeps its canvas transparent. */
+#flavor-frame{color-scheme:inherit}
+
+#impression-page{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:50;background:var(--bg);color-scheme:inherit}
+body[data-page=impressions] #main,body[data-page=impressions] #sidebar,body[data-page=impressions] #sidebar-open{display:none}
+body[data-page=impressions]{overflow:hidden}
