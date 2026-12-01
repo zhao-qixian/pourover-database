@@ -399,12 +399,12 @@ function route(){
  $('.workspace').hidden=page==='flavors';$('#filters').hidden=page==='flavors';$('#flavor-workspace').hidden=page!=='flavors';
  window.updateImpression?.(db.impression_colors||[],page,manifest.version);
  if(page==='impressions'){reviewResize.disconnect();return;}
- if(page==='flavors'){$('#title').textContent='风味盘';reviewResize.disconnect();renderFlavors(m?.[2]);return;}
+ if(page==='flavors'){$('#title').textContent='风味';reviewResize.disconnect();renderFlavors(m?.[2]);return;}
  if(m?.[3]==='flavors'&&page==='brews')tab=1;
  const row=db[page].find(x=>x.id===selected);
  if(row&&m?.[2]&&!filtered().some(x=>x.id===selected)){for(const k of Object.keys(state[page]))if(!['sort','desc'].includes(k))state[page][k]='';}
  document.body.dataset.page=page;document.body.classList.remove('sidebar-mobile-open');
- $('#title').textContent={brews:'冲煮记录',beans:'豆库',terms:'Pour Over Database'}[page];
+ $('#title').textContent={brews:'冲煮',beans:'豆库',terms:'Pour Over Database'}[page];
  document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',a.dataset.page===page?'page':'false'));
  renderFilters();renderList();if(previous===page&&$('.items'))$('.items').scrollTop=scroll;
 }
