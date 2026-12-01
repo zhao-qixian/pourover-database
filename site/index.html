@@ -1,5 +1,14 @@
 <!doctype html>
-<html lang="zh-CN"><head><!-- pod-welcome-boot:start -->
+<html lang="zh-CN"><head>
+<script>
+// Refresh starts at Impression; opening a shared record link still opens that record.
+try {
+ if (performance.getEntriesByType('navigation')[0]?.type === 'reload') {
+  history.replaceState(history.state, '', location.pathname + location.search + '#/impressions');
+ }
+} catch {}
+</script>
+<!-- pod-welcome-boot:start -->
 <script>
 (()=>{const root=document.documentElement;let theme='dark';try{theme=localStorage.getItem('pour-over-theme')==='light'?'light':'dark'}catch{}root.dataset.podBootTheme=theme;root.classList.add('pod-welcome-boot');window.__podBootFallback=setTimeout(()=>root.classList.remove('pod-welcome-boot'),20000)})();
 </script>
