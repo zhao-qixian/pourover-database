@@ -64,3 +64,6 @@ html,body{background:var(--bg)}
 
 /* Embedded in a translucent card; let the parent surface show through. */
 html,body{background:transparent!important}
+
+/* Match the brew page tab heading on desktop and phone. */
+.stage-name{font-size:18.4px!important}

@@ -29,3 +29,52 @@ body[data-page=flavors] #flavor-workspace,body[data-page=flavors] #flavor-frame{
 #impression-page{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:50;background:var(--bg);color-scheme:inherit}
 body[data-page=impressions] #main,body[data-page=impressions] #sidebar,body[data-page=impressions] #sidebar-open{display:none}
 body[data-page=impressions]{overflow:hidden}
+
+/* Feather only the surface; text, photos, flavor colors and timelines stay sharp. */
+:root{
+ --edge-radius:12px;
+ --edge-fade:4px;
+ --edge-surface:color-mix(in srgb,var(--card-bg,var(--panel)) 90%,transparent);
+}
+/* Smoothstep opacity: gentle at both ends, without a hard inner contour. */
+:root,::before,input,select{
+ --mask-radius:max(var(--edge-radius),var(--edge-fade));
+ --edge-linear-stops:transparent 0px,rgba(0,0,0,.043) calc(var(--edge-fade) * .125),rgba(0,0,0,.156) calc(var(--edge-fade) * .25),rgba(0,0,0,.5) calc(var(--edge-fade) * .5),rgba(0,0,0,.844) calc(var(--edge-fade) * .75),rgba(0,0,0,.957) calc(var(--edge-fade) * .875),#000 var(--edge-fade);
+ --edge-round-stops:#000 calc(var(--mask-radius) - var(--edge-fade)),rgba(0,0,0,.957) calc(var(--mask-radius) - var(--edge-fade) * .875),rgba(0,0,0,.844) calc(var(--mask-radius) - var(--edge-fade) * .75),rgba(0,0,0,.5) calc(var(--mask-radius) - var(--edge-fade) * .5),rgba(0,0,0,.156) calc(var(--mask-radius) - var(--edge-fade) * .25),rgba(0,0,0,.043) calc(var(--mask-radius) - var(--edge-fade) * .125),transparent var(--mask-radius);
+ --edge-mask:
+  radial-gradient(circle at bottom right,var(--edge-round-stops)) top left/var(--mask-radius) var(--mask-radius) no-repeat,
+  radial-gradient(circle at bottom left,var(--edge-round-stops)) top right/var(--mask-radius) var(--mask-radius) no-repeat,
+  radial-gradient(circle at top right,var(--edge-round-stops)) bottom left/var(--mask-radius) var(--mask-radius) no-repeat,
+  radial-gradient(circle at top left,var(--edge-round-stops)) bottom right/var(--mask-radius) var(--mask-radius) no-repeat,
+  linear-gradient(to bottom,var(--edge-linear-stops)) top center/calc(100% - 2 * var(--mask-radius)) var(--mask-radius) no-repeat,
+  linear-gradient(to top,var(--edge-linear-stops)) bottom center/calc(100% - 2 * var(--mask-radius)) var(--mask-radius) no-repeat,
+  linear-gradient(to right,var(--edge-linear-stops)) center left/var(--mask-radius) calc(100% - 2 * var(--mask-radius)) no-repeat,
+  linear-gradient(to left,var(--edge-linear-stops)) center right/var(--mask-radius) calc(100% - 2 * var(--mask-radius)) no-repeat,
+  linear-gradient(#000,#000) center/calc(100% - 2 * var(--mask-radius)) calc(100% - 2 * var(--mask-radius)) no-repeat;
+}
+:is(.content-card,.narrow-photo,#list-results .item,.official-recipe,.brew-card,.popover-panel,.select-menu,.mobile-filter-panel,.panel,.tooltip,.color-context-menu,.record-modal article,.prompt-history details,.merge-color-card,.recommendation,.rgb-channels>div){
+ isolation:isolate;background:transparent!important;border-color:transparent!important;box-shadow:none!important;
+}
+:is(.content-card,.narrow-photo,#list-results .item,.official-recipe,.brew-card,.panel,.record-modal article,.prompt-history details,.merge-color-card,.recommendation,.rgb-channels>div){position:relative}
+:is(.content-card,.narrow-photo,#list-results .item,.official-recipe,.brew-card,.popover-panel,.select-menu,.mobile-filter-panel,.panel,.tooltip,.color-context-menu,.record-modal article,.prompt-history details,.merge-color-card,.recommendation,.rgb-channels>div)::before{
+ content:'';position:absolute;inset:-1px;z-index:-1;pointer-events:none;background:var(--edge-surface);mask:var(--edge-mask);
+}
+#list-results .item,.official-recipe,.popover-panel,.select-menu,.mobile-filter-panel,.tooltip,.color-context-menu,.prompt-history details,.merge-color-card,.recommendation,.rgb-channels>div{--edge-radius:8px}
+.brew-card{--edge-radius:5px;--edge-surface:transparent}
+.brew-card.best{--edge-surface:color-mix(in srgb,var(--accent) 9%,transparent)}
+#list-results .item.active{--edge-surface:color-mix(in srgb,var(--accent) 90%,transparent)}
+.panel,.tooltip,.color-context-menu,.record-modal article{--edge-surface:var(--panel)}
+.official-recipe{--edge-surface:transparent}
+.official-recipe::after{display:none}
+.brew-card:hover{outline:none}
+/* Small controls keep their size and keyboard focus ring, without colored borders. */
+button,.button,details,.photo-placeholder,.toolbar input,.toolbar select{border-color:transparent!important}
+:is(button:not(.select-trigger):not(#sidebar-open):not(#sidebar-close):not(#theme-switch):not(#clear-search),.button){
+ --edge-radius:8px;background:transparent;isolation:isolate;position:relative;
+}
+:is(.popover>button,#reset-filters,.button,.view-clear)::before{
+ content:'';position:absolute;inset:-1px;z-index:-1;pointer-events:none;background:color-mix(in srgb,var(--panel) 90%,transparent);mask:var(--edge-mask);
+}
+.toolbar input:not([type=checkbox]):not([type=range]),.toolbar select{mask:var(--edge-mask);--edge-radius:8px}
+/* Restore visual breathing room lost to the 4px feather at each edge. */
+body:is([data-page=brews],[data-page=beans]) #list-results .items>.item{padding-top:8px;padding-bottom:8px}
