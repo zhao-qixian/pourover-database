@@ -55,7 +55,12 @@ button,input,select{text-shadow:inherit}
 /* Small controls keep their size and keyboard focus ring, without colored borders. */
 button,.button,details,.photo-placeholder,.toolbar input,.toolbar select{border-color:transparent!important}
 :is(button:not(.select-trigger):not(#sidebar-open):not(#sidebar-close):not(#theme-switch):not(#clear-search),.button){
- --edge-radius:8px;background:transparent;isolation:isolate;position:relative;
+ --edge-radius:8px;isolation:isolate;position:relative;
+}
+/* Keep action/selection colors paired. Feather the primary fill, not its text. */
+button.primary,button.primary:hover{background:transparent}
+button.primary::before{
+ content:'';position:absolute;inset:-1px;z-index:-1;pointer-events:none;background:var(--amber,var(--accent));mask:var(--edge-mask);
 }
 :is(.popover>button,#reset-filters,.button,.view-clear)::before{
  content:'';position:absolute;inset:-1px;z-index:-1;pointer-events:none;background:color-mix(in srgb,var(--panel) 90%,transparent);mask:var(--edge-mask);
