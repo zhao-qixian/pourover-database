@@ -227,7 +227,7 @@ function stages(items,dose,displays=[]){
  const data=list.map((s,i)=>{const start=val(s.start_seconds),duration=val(s.pour_seconds),wait=val(s.wait_seconds),stop=val(s.pour_end_seconds)??(start!=null&&duration!=null?start+duration:null),water=val(s.water_g),output=val(s.yield_g);return {uid:String(i),start,pourEnd:stop,end:val(s.end_seconds)??(stop!=null&&wait!=null?stop+wait:(i+1<list.length?val(list[i+1].start_seconds):total)),water_g:water,yield_g:output,kind:output!=null?'液':'水',amount:output??water,temp:val(s.temperature_c),method:val(s.technique)||'',ratio:null,display:displays[i]||{}};});
  for(const key of timelinePayloads.keys())if(!document.getElementById(key))timelinePayloads.delete(key);
  timelinePayloads.set(id,{stages:data,dose,readonly:true,mobile:timelinePhone.matches,context:id,theme:document.documentElement.dataset.theme});
- return '<iframe class="timeline-frame" id="'+id+'" title="分段冲煮方案" src="./timeline/index.html?v=3497b0a346194cb4" style="width:100%;height:'+Math.max(140,list.length*125)+'px;border:0;display:block"></iframe>';
+ return '<iframe class="timeline-frame" id="'+id+'" title="分段冲煮方案" src="./timeline/index.html?v=75c8970668619ba0" style="width:100%;height:'+Math.max(140,list.length*125)+'px;border:0;display:block"></iframe>';
 }
 window.addEventListener('message',e=>{if(e.origin!==location.origin)return;const frame=[...document.querySelectorAll('.timeline-frame')].find(f=>f.contentWindow===e.source);if(!frame)return;if(e.data?.type==='timeline:ready'){e.source.postMessage({type:'timeline:data',data:timelinePayloads.get(frame.id)},location.origin);installBrewSwipe(frame.contentDocument,frame);}if(e.data?.type==='timeline:height'&&Number.isFinite(e.data.height))frame.style.height=Math.max(60,Math.min(20000,e.data.height))+'px';});
 new MutationObserver(()=>{document.querySelectorAll('.timeline-frame').forEach(f=>f.contentWindow?.postMessage({type:'timeline:theme',theme:document.documentElement.dataset.theme},location.origin));}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
@@ -253,9 +253,13 @@ function search(){
  const input='<input data-filter="q" aria-label="搜索" placeholder="'+(page==='beans'?'豆库：编号、豆名、产地…':page==='terms'?'搜索标准名或别名…':'搜索冲煮记录…')+'" value="'+esc(state[page].q)+'">';
  return page==='terms'?input:'<div class="search-controls">'+input+'<button type="button" id="clear-search" aria-label="清空搜索" title="清空搜索">×</button></div>';
 }
+function beanStatusIcon(r){
+ const finished=r.is_finished!==false,label=finished?'已喝完':'未喝完';
+ return '<span class="bean-status-icon '+(finished?'finished':'unfinished')+'" role="img" aria-label="'+label+'" title="'+label+'"></span>';
+}
 function listText(r,kind=page){
  if(kind==='terms')return '<p>'+esc(r.name)+'</p>';
- if(kind==='beans')return '<div class="list-entry bean-entry"><p class="entry-title">'+esc(title(r))+'</p><p class="entry-summary">'+esc(val(r.coffee.roast_level)||'待核对')+'</p><p class="entry-date">'+esc((val(r.coffee.roast_date)||'烘焙日期待补')+' · '+number(r))+'</p></div>';
+ if(kind==='beans')return '<div class="list-entry bean-entry"><p class="entry-title"><span>'+esc(title(r))+'</span>'+beanStatusIcon(r)+'</p><p class="entry-summary">'+esc(val(r.coffee.roast_level)||'待核对')+'</p><p class="entry-date">'+esc((val(r.coffee.roast_date)||'烘焙日期待补')+' · '+number(r))+'</p></div>';
  return '<div class="list-entry brew-entry"><p class="entry-title">'+esc(title(r))+'</p><p class="entry-score">'+(r.score==null?'':esc(r.score.toFixed(1)))+'</p><p class="entry-summary">'+esc(r.summary||'')+'</p><p class="entry-date">'+esc(val(brew(r).brew_date)||r.month)+'</p></div>';
 }
 function beanOptions(q=''){
@@ -365,7 +369,7 @@ function renderDetail(r){
  }
  if(page==='beans'){
   const c=r.coffee;
-  html='<h2 class="bean-title">'+esc(title(r))+'<span class="bean-desktop-meta"> · '+esc(val(c.roast_date)||'烘焙日期待补')+' · '+esc(number(r))+'</span></h2><p class="caption bean-mobile-meta">'+esc(number(r))+' · '+esc(val(c.roast_date)||'烘焙日期待补')+'</p><p class="caption">关联 '+r.brew_count+' 次冲煮</p><button id="bean-brews">查看这包豆的冲煮</button>'+tabs(['豆子资料','来源资料'])+panel();
+  html='<h2 class="bean-title">'+beanStatusIcon(r)+esc(title(r))+beanStatusIcon(r)+'<span class="bean-desktop-meta"> · '+esc(val(c.roast_date)||'烘焙日期待补')+' · '+esc(number(r))+'</span></h2><p class="caption bean-mobile-meta">'+esc(number(r))+' · '+esc(val(c.roast_date)||'烘焙日期待补')+'</p><p class="caption">关联 '+r.brew_count+' 次冲煮</p><button id="bean-brews">查看这包豆的冲煮</button>'+tabs(['豆子资料','来源资料'])+panel();
   if(tab===0){
    html+='<div class="bean-layout"><div class="bean-information content-card">'+beanFields(c,r.display)+beanFlavorFields(r)+'</div><div class="bean-photo content-card">'+gallery(r.photos,'bean')+'</div></div><section class="content-card bean-records-panel"><h3 class="bean-brews-heading">冲煮记录</h3>';
    const linked=db.brews.filter(x=>x.coffee_id===r.id&&x.result),scores=linked.map(x=>x.score).filter(x=>x!=null),best=scores.length?Math.max(...scores):null;
