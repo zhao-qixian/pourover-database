@@ -1,6 +1,6 @@
 'use strict';
 let db, manifest, page='brews', selected=0, tab=0;
-const state={brews:{q:'',month:'',bean:'',roaster:'',country:'',process_category:'',sort:'brew_date',desc:'1'},beans:{q:'',sort:'roast_date',desc:'1'},terms:{q:'',kind:''}};
+const state={brews:{q:'',month:'',bean:'',roaster:'',country:'',process_category:'',sort:'brew_date',desc:'1'},beans:{q:'',sort:'is_finished',desc:'1'},terms:{q:'',kind:''}};
 const $=s=>document.querySelector(s);
 function setTheme(light){
  document.documentElement.dataset.theme=light?'light':'dark';
@@ -247,7 +247,7 @@ function select(key,name,values,placeholder=true){
 function sortBox(){
  const attrs=[['roast_date','烘焙日期'],['roaster','烘焙商'],['country','国家'],['region','地区'],['farm','庄园'],['product_name','商品名称'],['id','编号']];
  if(page==='brews')attrs.unshift(['brew_date','冲煮日期']);
- if(page==='beans')attrs.push(['is_finished','是否喝完']);
+ if(page==='beans')attrs.unshift(['is_finished','是否喝完']);
  return '<div class="sort">'+select('sort','排序依据',attrs.map(([id,name])=>[id,'按'+name+'排序']),false)+select('desc','排序方向',[['1','降序'],['','升序']],false)+'</div>';
 }
 function search(){
@@ -307,7 +307,7 @@ function filtered(){
  });
  if(page!=='terms'){
   const get=r=>s.sort==='is_finished'?Number(r.is_finished===false):s.sort==='id'?r.id:s.sort==='brew_date'?val(brew(r).brew_date):val(coffee(r)[s.sort]);
-  const tie=(a,b)=>{if(page!=='brews'||s.sort!=='brew_date')return a.id-b.id;const x=brewVideoTime(a),y=brewVideoTime(b),c=x===y?a.id-b.id:x<y?-1:1;return s.desc?-c:c};
+  const tie=(a,b)=>{if(page==='beans'&&s.sort==='is_finished'){const x=val(coffee(a).roast_date)||'',y=val(coffee(b).roast_date)||'';return x===y?a.id-b.id:x<y?1:-1;}if(page!=='brews'||s.sort!=='brew_date')return a.id-b.id;const x=brewVideoTime(a),y=brewVideoTime(b),c=x===y?a.id-b.id:x<y?-1:1;return s.desc?-c:c};
   rows.sort((a,b)=>{let x=get(a),y=get(b);if(x==null||x==='')return y==null||y===''?(page==='brews'&&s.sort==='brew_date'&&s.desc?b.id-a.id:a.id-b.id):1;if(y==null||y==='')return -1;if(typeof x!=='number'){x=String(x).toLocaleLowerCase();y=String(y).toLocaleLowerCase()}const c=x===y?0:x<y?-1:1;return c?(s.desc?-c:c):tie(a,b)});
  }return rows;
 }
