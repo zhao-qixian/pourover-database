@@ -306,7 +306,7 @@ function filtered(){
   }return true;
  });
  if(page!=='terms'){
-  const get=r=>s.sort==='is_finished'?Number(r.is_finished!==false):s.sort==='id'?r.id:s.sort==='brew_date'?val(brew(r).brew_date):val(coffee(r)[s.sort]);
+  const get=r=>s.sort==='is_finished'?Number(r.is_finished===false):s.sort==='id'?r.id:s.sort==='brew_date'?val(brew(r).brew_date):val(coffee(r)[s.sort]);
   const tie=(a,b)=>{if(page!=='brews'||s.sort!=='brew_date')return a.id-b.id;const x=brewVideoTime(a),y=brewVideoTime(b),c=x===y?a.id-b.id:x<y?-1:1;return s.desc?-c:c};
   rows.sort((a,b)=>{let x=get(a),y=get(b);if(x==null||x==='')return y==null||y===''?(page==='brews'&&s.sort==='brew_date'&&s.desc?b.id-a.id:a.id-b.id):1;if(y==null||y==='')return -1;if(typeof x!=='number'){x=String(x).toLocaleLowerCase();y=String(y).toLocaleLowerCase()}const c=x===y?0:x<y?-1:1;return c?(s.desc?-c:c):tie(a,b)});
  }return rows;
