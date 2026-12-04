@@ -1,6 +1,6 @@
 'use strict';
 let db, manifest, page='brews', selected=0, tab=0;
-const state={brews:{q:'',month:'',bean:'',roaster:'',country:'',process_category:'',sort:'brew_date',desc:'1'},beans:{q:'',finished:'',sort:'roast_date',desc:'1'},terms:{q:'',kind:''}};
+const state={brews:{q:'',month:'',bean:'',roaster:'',country:'',process_category:'',sort:'brew_date',desc:'1'},beans:{q:'',sort:'roast_date',desc:'1'},terms:{q:'',kind:''}};
 const $=s=>document.querySelector(s);
 function setTheme(light){
  document.documentElement.dataset.theme=light?'light':'dark';
@@ -227,7 +227,7 @@ function stages(items,dose,displays=[]){
  const data=list.map((s,i)=>{const start=val(s.start_seconds),duration=val(s.pour_seconds),wait=val(s.wait_seconds),stop=val(s.pour_end_seconds)??(start!=null&&duration!=null?start+duration:null),water=val(s.water_g),output=val(s.yield_g);return {uid:String(i),start,pourEnd:stop,end:val(s.end_seconds)??(stop!=null&&wait!=null?stop+wait:(i+1<list.length?val(list[i+1].start_seconds):total)),water_g:water,yield_g:output,kind:output!=null?'液':'水',amount:output??water,temp:val(s.temperature_c),method:val(s.technique)||'',ratio:null,display:displays[i]||{}};});
  for(const key of timelinePayloads.keys())if(!document.getElementById(key))timelinePayloads.delete(key);
  timelinePayloads.set(id,{stages:data,dose,readonly:true,mobile:timelinePhone.matches,context:id,theme:document.documentElement.dataset.theme});
- return '<iframe class="timeline-frame" id="'+id+'" title="分段冲煮方案" src="./timeline/index.html?v=dd3904657bba3042" style="width:100%;height:'+Math.max(140,list.length*125)+'px;border:0;display:block"></iframe>';
+ return '<iframe class="timeline-frame" id="'+id+'" title="分段冲煮方案" src="./timeline/index.html?v=847fbd533e797c54" style="width:100%;height:'+Math.max(140,list.length*125)+'px;border:0;display:block"></iframe>';
 }
 window.addEventListener('message',e=>{if(e.origin!==location.origin)return;const frame=[...document.querySelectorAll('.timeline-frame')].find(f=>f.contentWindow===e.source);if(!frame)return;if(e.data?.type==='timeline:ready'){e.source.postMessage({type:'timeline:data',data:timelinePayloads.get(frame.id)},location.origin);installBrewSwipe(frame.contentDocument,frame);}if(e.data?.type==='timeline:height'&&Number.isFinite(e.data.height))frame.style.height=Math.max(60,Math.min(20000,e.data.height))+'px';});
 new MutationObserver(()=>{document.querySelectorAll('.timeline-frame').forEach(f=>f.contentWindow?.postMessage({type:'timeline:theme',theme:document.documentElement.dataset.theme},location.origin));}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
@@ -247,10 +247,11 @@ function select(key,name,values,placeholder=true){
 function sortBox(){
  const attrs=[['roast_date','烘焙日期'],['roaster','烘焙商'],['country','国家'],['region','地区'],['farm','庄园'],['product_name','商品名称'],['id','编号']];
  if(page==='brews')attrs.unshift(['brew_date','冲煮日期']);
+ if(page==='beans')attrs.push(['is_finished','是否喝完']);
  return '<div class="sort">'+select('sort','排序依据',attrs.map(([id,name])=>[id,'按'+name+'排序']),false)+select('desc','排序方向',[['1','降序'],['','升序']],false)+'</div>';
 }
 function search(){
- const input='<input data-filter="q" aria-label="搜索" placeholder="'+(page==='beans'?'豆库：编号、豆名、产地…':page==='terms'?'搜索标准名或别名…':'搜索冲煮记录…')+'" value="'+esc(state[page].q)+'">';
+ const input='<input data-filter="q" aria-label="搜索" placeholder="'+(page==='beans'?'豆名、产地、未喝完 / 已喝完…':page==='terms'?'搜索标准名或别名…':'搜索冲煮记录…')+'" value="'+esc(state[page].q)+'">';
  return page==='terms'?input:'<div class="search-controls">'+input+'<button type="button" id="clear-search" aria-label="清空搜索" title="清空搜索">×</button></div>';
 }
 function beanStatusIcon(r){
@@ -280,7 +281,6 @@ function renderFilters(){
   for(const k of ['roaster','country','process_category'])options+=select(k,'全部'+({roaster:'烘焙商',country:'国家',process_category:'处理法'}[k]),[...new Set(db.brews.map(r=>val(coffee(r)[k])).filter(Boolean))].sort());
   html=search()+options+'<button type="button" id="reset-filters">重置筛选</button>';
  }
- if(page==='beans')options=select('finished','是否喝完',[['','全部状态'],['unfinished','未喝完'],['finished','已喝完']],false);
  if(compactFilters.matches&&['brews','beans'].includes(page)){
   $('#filters').innerHTML='<div class="mobile-filter-bar">'+search()+'<details class="mobile-filter-menu"'+(menuOpen?' open':'')+'><summary aria-label="筛选与排序">筛选</summary><div class="mobile-filter-panel">'+options+(page==='brews'?beanPicker():'')+'<div class="mobile-sort-label">排序</div>'+sortBox()+'</div></details><button type="button" id="reset-filters" aria-label="清除筛选">清除</button></div>';
   $('#list-controls').innerHTML='';
@@ -288,16 +288,16 @@ function renderFilters(){
   enhanceSelects();return;
  }
  $('#filters').innerHTML=html?'<div class="filters">'+html+'</div>':page==='terms'?'<p class="caption">词条库</p>':'';
- $('#list-controls').innerHTML=page==='terms'?'<div class="term-category"><label>词条类别</label>'+select('kind','全部类别',[...new Set(db.terms.map(t=>t.kind))].sort().map(k=>[k,label(k)]))+'</div>'+search():(page==='beans'?'<div class="search-row"><label>搜索</label>'+search()+'</div><div class="bean-status-filter">'+options+'</div>':page==='brews'?beanPicker():'')+sortBox();
+ $('#list-controls').innerHTML=page==='terms'?'<div class="term-category"><label>词条类别</label>'+select('kind','全部类别',[...new Set(db.terms.map(t=>t.kind))].sort().map(k=>[k,label(k)]))+'</div>'+search():(page==='beans'?'<div class="search-row"><label>搜索</label>'+search()+'</div>':page==='brews'?beanPicker():'')+sortBox();
  if(page==='brews')beanOptions();
  enhanceSelects();
 }
 function brewVideoTime(r){return (r.filename||'').match(/(?:^|\D)\d{8}[_-]((?:[01]\d|2[0-3])[0-5]\d[0-5]\d)(?!\d)/)?.[1]||''}
 function filtered(){
- const s=state[page];let rows=db[page].filter(r=>{
+ const s=state[page],statusWords=new Set((s.q.match(/未喝完|已喝完/g)||[]).map(w=>w==='已喝完')),beanWords=s.q.replace(/未喝完|已喝完/g,' ').toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);let rows=db[page].filter(r=>{
   const searchable=(r.search_text||JSON.stringify(r)).toLocaleLowerCase()+(page==='beans'?beanName(r).toLocaleLowerCase():'');
-  if(s.q&&!searchable.includes(s.q.toLocaleLowerCase()))return false;
-  if(page==='beans'&&s.finished&&(r.is_finished!==false)!==(s.finished==='finished'))return false;
+  if(page==='beans'){if(statusWords.size&&!statusWords.has(r.is_finished!==false))return false;if(!beanWords.every(w=>searchable.includes(w)))return false;}
+  else if(s.q&&!searchable.includes(s.q.toLocaleLowerCase()))return false;
   if(page==='terms')return !s.kind||r.kind===s.kind;
   if(page==='brews'){
    if(s.month&&r.month!==s.month)return false;
@@ -306,7 +306,7 @@ function filtered(){
   }return true;
  });
  if(page!=='terms'){
-  const get=r=>s.sort==='id'?r.id:s.sort==='brew_date'?val(brew(r).brew_date):val(coffee(r)[s.sort]);
+  const get=r=>s.sort==='is_finished'?Number(r.is_finished!==false):s.sort==='id'?r.id:s.sort==='brew_date'?val(brew(r).brew_date):val(coffee(r)[s.sort]);
   const tie=(a,b)=>{if(page!=='brews'||s.sort!=='brew_date')return a.id-b.id;const x=brewVideoTime(a),y=brewVideoTime(b),c=x===y?a.id-b.id:x<y?-1:1;return s.desc?-c:c};
   rows.sort((a,b)=>{let x=get(a),y=get(b);if(x==null||x==='')return y==null||y===''?(page==='brews'&&s.sort==='brew_date'&&s.desc?b.id-a.id:a.id-b.id):1;if(y==null||y==='')return -1;if(typeof x!=='number'){x=String(x).toLocaleLowerCase();y=String(y).toLocaleLowerCase()}const c=x===y?0:x<y?-1:1;return c?(s.desc?-c:c):tie(a,b)});
  }return rows;
@@ -481,7 +481,7 @@ function sidebar(open){document.body.classList.toggle('sidebar-closed',!open);do
   }
   if(e.target.closest('#theme-switch'))setTheme(document.documentElement.dataset.theme!=='light');
   if(e.target.closest('#clear-search')){state[page].q='';const input=$('input[data-filter="q"]');input.value='';renderList();input.focus();}
-  if(e.target.closest('#reset-filters')){for(const k of ['q','month','bean','roaster','country','process_category','finished'])if(k in state[page])state[page][k]='';document.querySelector('.mobile-filter-menu')?.removeAttribute('open');renderFilters();renderList();$('#reset-filters').focus();}
+  if(e.target.closest('#reset-filters')){for(const k of ['q','month','bean','roaster','country','process_category'])if(k in state[page])state[page][k]='';document.querySelector('.mobile-filter-menu')?.removeAttribute('open');renderFilters();renderList();$('#reset-filters').focus();}
   const t=e.target.closest('[data-tab]');if(t)activateTab(Number(t.dataset.tab),true);
   const img=e.target.closest('.hero-image');if(img)showImage(img);
   if(e.target.closest('#lightbox')){closeImage();return}
