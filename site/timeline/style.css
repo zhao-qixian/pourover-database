@@ -84,7 +84,7 @@ body.duration-layout .method{padding-inline:min(6px,10%);border:0}
 }
 
 /* Public phone: one continuous vertical path, readings left, technique right. */
-body.readonly.public-phone.vertical-timeline{--vertical-axis:112px;padding:22px 10px 22px}
+body.readonly.public-phone.vertical-timeline{--vertical-axis:84px;padding:22px 10px 22px}
 body.readonly.public-phone.vertical-timeline .stage{position:relative;display:block;margin:0;padding:0;border:0}
 body.readonly.public-phone.vertical-timeline .stage-name{display:none}
 body.readonly.public-phone.vertical-timeline .track{position:absolute;inset:0;width:100%;margin:0;padding:0}
@@ -97,7 +97,7 @@ body.readonly.public-phone.vertical-timeline .tick.end{top:100%}
 body.readonly.public-phone.vertical-timeline .tick.join{top:var(--portion);height:1px}
 body.readonly.public-phone.vertical-timeline .stage + .stage .tick.start{left:3px;top:0;width:18px;height:1px;background:var(--faint)}
 body.readonly.public-phone.vertical-timeline .time{left:0;right:auto;transform:none;width:calc(var(--vertical-axis) - 14px);height:26px;text-align:right;font-size:14px;line-height:24px}
-body.readonly.public-phone.vertical-timeline .metrics{left:0;width:calc(var(--vertical-axis) - 14px);height:26px;justify-content:flex-end;font-size:14px}
+body.readonly.public-phone.vertical-timeline .metrics{left:0;width:calc(var(--vertical-axis) - 14px);height:26px;justify-content:flex-start;font-size:14px}
 body.readonly.public-phone.vertical-timeline .metrics input{font-size:14px}
 body.readonly.public-phone.vertical-timeline .ratio-wrap{position:absolute;left:auto;right:0;top:0;width:76px;padding:0;display:flex;flex-direction:column;align-items:flex-end;transform:none}
 body.readonly.public-phone.vertical-timeline .stage-temperature{position:static;height:24px;line-height:24px;font-size:14px;justify-content:flex-end}
