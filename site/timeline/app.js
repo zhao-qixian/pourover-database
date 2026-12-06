@@ -88,7 +88,26 @@ function verticalLayout(){
   wrap.style.top=`${Math.max(readingsHeight?readingsHeight+12:14,Math.min(h-mh-14,h*portion/2-mh/2))}px`;
  });
 }
-function layout(){if(document.body.classList.contains('vertical-timeline')){verticalLayout();return;}const positions=durationLayout?durationPositions(stages):stages.map(()=>({left:0,width:1}));host.querySelectorAll('.stage').forEach((row,i)=>{const s=stages[i],track=row.querySelector('.track'),complete=[s.start,s.pourEnd,s.end].every(v=>v!=null)&&s.end>s.start;
+function drawConnectors(){
+ const rows=[...host.querySelectorAll('.stage')];let svg=host.querySelector('.stage-connectors');
+ if(document.body.classList.contains('vertical-timeline')||rows.length<2){svg?.remove();return;}
+ if(!svg){svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.classList.add('stage-connectors');svg.setAttribute('aria-hidden','true');host.prepend(svg);}
+ const origin=host.getBoundingClientRect();svg.setAttribute('viewBox',`0 0 ${origin.width} ${origin.height}`);
+ const paths=[];
+ for(let i=1;i<rows.length;i++){
+  const a=rows[i-1].querySelector('.line').getBoundingClientRect(),b=rows[i].querySelector('.line').getBoundingClientRect();
+  const x1=a.right-origin.left,y1=a.top-origin.top+a.height/2,x2=b.left-origin.left,y2=b.top-origin.top+b.height/2;
+  const visibleBoxes=(row,selector)=>[...row.querySelectorAll(selector)].filter(e=>e.getClientRects().length).map(e=>e.getBoundingClientRect());
+  const bottom=Math.max(y1,...visibleBoxes(rows[i-1],'.method,.stage-actions').map(r=>r.bottom-origin.top));
+  const top=Math.min(y2,...visibleBoxes(rows[i],'.time,.metrics').map(r=>r.top-origin.top));
+  const lane=(bottom+top)/2,right=x1+12,left=document.body.classList.contains('hide-stage-names')?x2-8:x2;
+  const radius=Math.max(1,Math.min(8,(lane-y1)/2,(y2-lane)/2,Math.abs(right-left)/4));
+  // Rounded return path uses the clear band between technique and next times.
+  paths.push(`<path d="M${x1} ${y1} Q${right} ${y1} ${right} ${y1+radius} L${right} ${lane-radius} Q${right} ${lane} ${right-radius} ${lane} L${left+radius} ${lane} Q${left} ${lane} ${left} ${lane+radius} L${left} ${y2-radius} Q${left} ${y2} ${x2} ${y2}"/>`);
+ }
+ svg.innerHTML=paths.join('');
+}
+function layout(){if(document.body.classList.contains('vertical-timeline')){verticalLayout();drawConnectors();return;}const positions=durationLayout?durationPositions(stages):stages.map(()=>({left:0,width:1}));host.querySelectorAll('.stage').forEach((row,i)=>{const s=stages[i],track=row.querySelector('.track'),complete=[s.start,s.pourEnd,s.end].every(v=>v!=null)&&s.end>s.start;
  const position=positions[i];track.style.width=`${position.width*100}%`;track.style.marginLeft=`${position.left*100}%`;
  row.style.paddingTop='';row.querySelector('.stage-name').style.paddingBottom='';track.querySelectorAll('.time,.metrics').forEach(e=>e.style.top='');
  const join=track.querySelector('.time.join');join.style.left='';join.style.transform='';
@@ -124,7 +143,7 @@ function layout(){if(document.body.classList.contains('vertical-timeline')){vert
   else row.style.paddingTop=`${18+(levels.length-1)*28}px`;
  }
  const method=row.querySelector('.method');const measure=document.createElement('span');measure.className='measure';measure.style.font=getComputedStyle(method).font;measure.textContent=method.value;document.body.append(measure);method.classList.toggle('long',measure.getBoundingClientRect().width+14>px);measure.remove();method.style.height='auto';method.style.height=`${method.scrollHeight+2}px`;
- });}
+ });drawConnectors();}
 function commit(el){const row=el.closest('.stage');if(!row)return;const i=+row.dataset.index,s=stages[i],key=el.dataset.key;let value;
  try{if((key==='amount'&&el.value===amountText(s))||(key==='temp'&&el.value===tempText(s))||(key==='ratio'&&el.value===ratioValue(s)))return;
  if(['start','pourEnd','end'].includes(key)){value=parseTime(el.value);const next={...s,[key]:value};for(const [a,b] of [['start','pourEnd'],['pourEnd','end'],['start','end']])if(next[a]!=null&&next[b]!=null&&next[a]>next[b])throw Error('时间顺序应为：开始 ≤ 注水结束 ≤ 本段结束。');if(next.start!=null&&next.end!=null&&next.start===next.end)throw Error('本段结束时间需要晚于开始时间。');}

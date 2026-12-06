@@ -110,3 +110,15 @@ body.readonly.public-phone.vertical-timeline .method{width:100%;text-align:left;
 body.readonly.public-phone.vertical-timeline .vertical-leader{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
 body.readonly.public-phone.vertical-timeline .vertical-leader path{fill:none;stroke:var(--faint);stroke-width:1}
 body.readonly.public-phone.vertical-timeline [hidden]{display:none!important}
+
+/* Reclaim the name column in stacked layouts; actions sit below the technique. */
+body.hide-stage-names:not(.vertical-timeline) .stage{grid-template-columns:minmax(0,1fr) 90px;column-gap:16px;row-gap:0}
+body.hide-stage-names:not(.vertical-timeline) .track{grid-column:1;grid-row:1}
+body.hide-stage-names:not(.vertical-timeline) .ratio-wrap{grid-column:2;grid-row:1}
+body.hide-stage-names:not(.vertical-timeline) .stage-name{grid-column:1;grid-row:2;padding:0!important}
+body.hide-stage-names.readonly:not(.vertical-timeline) .stage-name{display:none}
+body.hide-stage-names:not(.vertical-timeline) .time.start{left:0;transform:none;text-align:left}
+#stages{position:relative;isolation:isolate}
+.stage{position:relative;z-index:1}
+.stage-connectors{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:0}
+.stage-connectors path{fill:none;stroke:var(--faint);stroke-width:1;opacity:.6;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
