@@ -103,19 +103,14 @@ function layout(){if(document.body.classList.contains('vertical-timeline')){vert
  if(durationLayout&&position.width<1&&!complete)join.style.left=`${Math.max(0,track.clientWidth-96)}px`;
  if(durationLayout&&position.width<1&&complete&&document.body.classList.contains('public-phone')){join.style.left=`${portion*100}%`;join.style.transform='translateX(-50%)';}
  const px=track.clientWidth*portion;track.classList.toggle('crowded',complete&&(px<110||track.clientWidth-px<70));
- const metrics=track.querySelector('.metrics'),width=metrics.getBoundingClientRect().width,base=track.getBoundingClientRect().left;
+ const metrics=track.querySelector('.metrics'),width=metrics.getBoundingClientRect().width;
  const desired=(complete?px:track.clientWidth)/2-width/2;
- const occupied=[...track.querySelectorAll('.time')].map(e=>{const r=e.getBoundingClientRect();return [Math.max(0,r.left-base-4),Math.min(track.clientWidth,r.right-base+4)]}).filter(([a,b])=>b>a).sort((a,b)=>a[0]-b[0]);
- let cursor=0;const gaps=[];for(const [a,b]of occupied){if(a-cursor>=width)gaps.push([cursor,a-width]);cursor=Math.max(cursor,b)}if(track.clientWidth-cursor>=width)gaps.push([cursor,track.clientWidth-width]);
- const candidates=gaps.map(([a,b])=>Math.max(a,Math.min(b,desired))).sort((a,b)=>Math.abs(a-desired)-Math.abs(b-desired));
- const labelLeft=readonly&&document.body.classList.contains('public-phone')?Math.max(12,Math.min(track.clientWidth-width,desired)):candidates[0]??Math.max(0,Math.min(track.clientWidth-width,desired));
- track.style.setProperty('--label-left',`${labelLeft}px`);
- if(durationLayout&&position.width<1){
-  // Very short durations still keep their true scale. Stack only colliding
-  // labels above the stroke instead of enforcing a misleading minimum width.
-  const availableLeft=-fullWidth*position.left,availableRight=fullWidth*(1-position.left)-width;
-  const preferredLabel=document.body.classList.contains('public-phone')?Math.max(12,desired):candidates[0]??desired;
-  track.style.setProperty('--label-left',`${Math.max(availableLeft,Math.min(availableRight,preferredLabel))}px`);
+ // Keep the amount anchored to the pour (or the whole incomplete segment).
+ // Searching for any free gap could incorrectly place it over the wait.
+ const availableLeft=-fullWidth*position.left,availableRight=fullWidth*(1-position.left)-width;
+ track.style.setProperty('--label-left',`${Math.max(availableLeft,Math.min(availableRight,desired))}px`);
+ {
+  // All tracks need collision handling, including the longest/full-width one.
   const temperatureBounds=row.querySelector('.stage-temperature').getBoundingClientRect();
   const levels=[[[temperatureBounds.left-4,temperatureBounds.right+4]]];
   for(const label of [track.querySelector('.time.start'),track.querySelector('.time.end'),join,metrics]){
