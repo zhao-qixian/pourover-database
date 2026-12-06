@@ -43,9 +43,10 @@ function durationPositions(items){
    // Share limited horizontal room with the later stage that constrains it,
    // instead of moving to that bound early and aligning all remaining starts.
    const anchor=widths.findIndex((w,j)=>j>i&&Math.abs(1-w-bounds[i])<1e-9);
-   const preferred=anchor<0?(1-width)/2:Math.min((1-width)/2,left+(bounds[i]-left)/(anchor-i+1));
+   const budget=anchor<0?bounds[i]:left+(bounds[i]-left)/(anchor-i+1);
+   const preferred=Math.min((1-width)/2,budget);
    const keepRight=right-width;
-   left=Math.min(bounds[i],Math.max(left,preferred,keepRight<=bounds[i]?keepRight:0));
+   left=Math.min(budget,Math.max(left,preferred,keepRight<=bounds[i]?keepRight:0));
   }
   result[s.index]={left,width};right=left+width;
  });
