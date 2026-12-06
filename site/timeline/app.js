@@ -42,7 +42,52 @@ function durationPositions(items){
  });
  return result;
 }
-function layout(){const positions=durationLayout?durationPositions(stages):stages.map(()=>({left:0,width:1}));host.querySelectorAll('.stage').forEach((row,i)=>{const s=stages[i],track=row.querySelector('.track'),complete=[s.start,s.pourEnd,s.end].every(v=>v!=null)&&s.end>s.start;
+function verticalLayout(){
+ const rows=[...host.querySelectorAll('.stage')],positions=durationPositions(stages);
+ const measurements=rows.map((row,i)=>{
+  const method=row.querySelector('.method');method.style.height='auto';method.style.height=`${method.scrollHeight+2}px`;
+  return Math.max(196,method.scrollHeight+40);
+ });
+ // Use one time scale for readable ordinary stages. Limit pathological ratios
+ // so a one-second stage cannot create a multi-screen blank waiting section.
+ const full=Math.max(260,...measurements.map((h,i)=>h/positions[i].width));
+ const natural=positions.map((p,i)=>Math.max(measurements[i],full*p.width));
+ const compact=natural.reduce((a,b)=>a+b,0)>16000;
+ rows.forEach((row,i)=>{
+  const s=stages[i],track=row.querySelector('.track'),h=compact?Math.max(measurements[i],260*positions[i].width):natural[i];
+  const complete=[s.start,s.pourEnd,s.end].every(Number.isFinite)&&s.end>s.start&&s.pourEnd>=s.start&&s.pourEnd<=s.end;
+  const portion=complete?(s.pourEnd-s.start)/(s.end-s.start):1;
+  row.style.height=`${h}px`;track.style.setProperty('--portion',`${portion*100}%`);track.classList.toggle('incomplete',!complete);
+  const start=track.querySelector('.time.start'),end=track.querySelector('.time.end'),join=track.querySelector('.time.join'),metrics=track.querySelector('.metrics');
+  const sameStart=i>0&&s.start!=null&&s.start===stages[i-1].end;
+  start.hidden=s.start==null||sameStart;end.hidden=s.end==null;
+  join.hidden=s.pourEnd==null||s.pourEnd===s.start||s.pourEnd===s.end;
+  metrics.hidden=s.amount==null;
+  const temp=row.querySelector('.stage-temperature'),ratio=row.querySelector('.ratio'),readings=row.querySelector('.ratio-wrap');
+  temp.hidden=s.temp==null;ratio.hidden=!ratioValue(s);readings.hidden=temp.hidden&&ratio.hidden;
+  const labels=[];
+  if(!start.hidden)labels.push({node:start,y:i>0?32:0,fixed:true});
+  if(!metrics.hidden)labels.push({node:metrics,y:Math.min(h*.3,h*portion/2),min:32});
+  if(!join.hidden)labels.push({node:join,y:complete?h*portion:h*.5,min:56});
+  // The temperature and ratio sit together immediately above this stage's end.
+  const readingsHeight=(temp.hidden?0:24)+(ratio.hidden?0:24);
+  if(!readings.hidden)labels.push({node:readings,y:h-24-readingsHeight/2,size:readingsHeight});
+  if(!end.hidden)labels.push({node:end,y:h,fixed:true});
+  let bottom=-14;
+  for(const label of labels){const half=(label.size||26)/2;if(!label.fixed)label.y=Math.max(label.y,label.min||0,bottom+6+half);bottom=label.y+half;}
+  let top=h+13;
+  for(const label of [...labels].reverse()){const half=(label.size||26)/2;if(!label.fixed)label.y=Math.min(label.y,top-6-half);top=label.y-half;label.node.style.top=`${label.y-half}px`;}
+  // A displaced stop-time label is connected to its exact solid/dashed boundary.
+  let leader=track.querySelector('.vertical-leader');
+  if(!leader){leader=document.createElementNS('http://www.w3.org/2000/svg','svg');leader.classList.add('vertical-leader');leader.setAttribute('aria-hidden','true');track.append(leader);}
+  const joinLabel=labels.find(l=>l.node===join),axis=parseFloat(getComputedStyle(row).getPropertyValue('--vertical-axis'));
+  leader.setAttribute('viewBox',`0 0 ${axis+6} ${h}`);leader.setAttribute('width',axis+6);leader.setAttribute('height',h);
+  leader.innerHTML=complete&&joinLabel&&Math.abs(joinLabel.y-h*portion)>3?`<path d="M${axis+3} ${h*portion} L${axis-9} ${joinLabel.y}"/>`:'';
+  const method=row.querySelector('.method'),wrap=row.querySelector('.method-wrap'),mh=method.getBoundingClientRect().height;
+  wrap.style.top=`${Math.max(14,Math.min(h-mh-14,h*portion/2-mh/2))}px`;
+ });
+}
+function layout(){if(document.body.classList.contains('vertical-timeline')){verticalLayout();return;}const positions=durationLayout?durationPositions(stages):stages.map(()=>({left:0,width:1}));host.querySelectorAll('.stage').forEach((row,i)=>{const s=stages[i],track=row.querySelector('.track'),complete=[s.start,s.pourEnd,s.end].every(v=>v!=null)&&s.end>s.start;
  const position=positions[i];track.style.width=`${position.width*100}%`;track.style.marginLeft=`${position.left*100}%`;
  row.style.paddingTop='';row.querySelector('.stage-name').style.paddingBottom='';track.querySelectorAll('.time,.metrics').forEach(e=>e.style.top='');
  const join=track.querySelector('.time.join');join.style.left='';join.style.transform='';
@@ -94,7 +139,7 @@ function markChanged(){host.querySelectorAll('.stage').forEach((row,i)=>{const s
 function emit(){if(readonly)return;lastSent=crypto.randomUUID();parent.postMessage({isStreamlitMessage:true,type:'streamlit:setComponentValue',dataType:'json',value:{eventId:lastSent,stages}},'*');}
 function newStage(start=null){return {uid:crypto.randomUUID(),start,pourEnd:null,end:null,water_g:null,yield_g:null,kind:'水',amount:null,temp:null,method:'',ratio:null};}
 document.querySelector('#add').onclick=()=>{stages.push(newStage(stages.at(-1)?.end??null));render();emit()};
-function receive(data){document.documentElement.dataset.theme=data.theme||'dark';readonly=!!data.readonly;durationLayout=data.layout==='duration';document.body.classList.toggle('duration-layout',durationLayout);document.body.classList.toggle('readonly',readonly);document.body.classList.toggle('public-phone',readonly&&!!data.mobile);dose=Number(data.dose)||null;if(!initialized||context!==data.context){initial=structuredClone(data.original||data.stages||[]);stages=structuredClone(data.stages||[]);for(const s of stages){if(!s.calculated){const base=initial.find(x=>x.uid===s.uid);s.calculated=Object.fromEntries(['water_g','yield_g','temperature_c'].map(k=>[k,s[k==='temperature_c'?'temp':k]===base?.[k==='temperature_c'?'temp':k]&&!!base?.calculated?.[k]]));}}context=data.context;initialized=true;render();}else{host.querySelectorAll('.ratio').forEach((e,i)=>e.value=ratioValue(stages[i]));layout();}height();}
+function receive(data){const vertical=!!data.readonly&&!!data.mobile,orientationChanged=vertical!==document.body.classList.contains('vertical-timeline');document.body.classList.toggle('vertical-timeline',vertical);document.documentElement.dataset.theme=data.theme||'dark';readonly=!!data.readonly;durationLayout=data.layout==='duration';document.body.classList.toggle('duration-layout',durationLayout);document.body.classList.toggle('readonly',readonly);document.body.classList.toggle('public-phone',readonly&&!!data.mobile);dose=Number(data.dose)||null;if(!initialized||context!==data.context){initial=structuredClone(data.original||data.stages||[]);stages=structuredClone(data.stages||[]);for(const s of stages){if(!s.calculated){const base=initial.find(x=>x.uid===s.uid);s.calculated=Object.fromEntries(['water_g','yield_g','temperature_c'].map(k=>[k,s[k==='temperature_c'?'temp':k]===base?.[k==='temperature_c'?'temp':k]&&!!base?.calculated?.[k]]));}}context=data.context;initialized=true;render();}else if(orientationChanged){render();}else{host.querySelectorAll('.ratio').forEach((e,i)=>e.value=ratioValue(stages[i]));layout();}height();}
 let previousHeight=0;function height(){const h=Math.ceil(document.body.getBoundingClientRect().height)+4;if(h!==previousHeight){previousHeight=h;parent.postMessage({isStreamlitMessage:true,type:'streamlit:setFrameHeight',height:h},'*');parent.postMessage({type:'timeline:height',height:h},'*')}}
 window.addEventListener('message',e=>{if(e.source!==parent)return;if(e.data.type==='streamlit:render')receive(e.data.args.data);if(e.data.type==='timeline:data')receive(e.data.data);if(e.data.type==='timeline:theme'){document.documentElement.dataset.theme=e.data.theme;}});
 new ResizeObserver(()=>{if(initialized)layout();height()}).observe(host);new ResizeObserver(height).observe(document.body);document.fonts.ready.then(()=>{if(initialized)layout();height()});
