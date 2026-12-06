@@ -118,12 +118,3 @@ body.hide-stage-names:not(.vertical-timeline) .ratio-wrap{grid-column:2;grid-row
 body.hide-stage-names:not(.vertical-timeline) .stage-name{grid-column:1;grid-row:2;padding:0!important}
 body.hide-stage-names.readonly:not(.vertical-timeline) .stage-name{display:none}
 body.hide-stage-names:not(.vertical-timeline) .time.start{left:0;transform:none;text-align:left}
-#stages{position:relative;isolation:isolate}
-.stage{position:relative;z-index:1}
-.stage-connectors{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:0}
-body:not(.vertical-timeline){padding-left:34px;padding-right:14px}
-.stage-connectors .connector-guide{fill:none;stroke:none}
-.stage-connectors .connector-dash{fill:none;stroke:var(--faint);stroke-linecap:butt;stroke-linejoin:round;vector-effect:non-scaling-stroke}
-.stage-connectors .connector-ribbon{stroke:none}
-/* One dash pattern/weight for the wait and its continuation around the bend. */
-body:not(.vertical-timeline) .wait{border:0;height:2px;background:repeating-linear-gradient(to right,var(--faint) 0 6px,transparent 6px 10px)}
