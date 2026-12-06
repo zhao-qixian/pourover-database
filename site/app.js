@@ -370,15 +370,16 @@ function renderDetail(r){
   }
  }
  if(page==='beans'){
+  tab=0;
   const c=r.coffee;
-  html='<h2 class="bean-title">'+beanStatusIcon(r)+esc(title(r))+'<span class="bean-desktop-meta"> · '+esc(val(c.roast_date)||'烘焙日期待补')+' · '+esc(number(r))+'</span></h2><p class="caption bean-mobile-meta">'+esc(number(r))+' · '+esc(val(c.roast_date)||'烘焙日期待补')+'</p><p class="caption">关联 '+r.brew_count+' 次冲煮</p><button id="bean-brews">查看这包豆的冲煮</button>'+tabs(['豆子资料','来源资料'])+panel();
+  html='<h2 class="bean-title">'+beanStatusIcon(r)+esc(title(r))+'<span class="bean-desktop-meta"> · '+esc(val(c.roast_date)||'烘焙日期待补')+' · '+esc(number(r))+'</span></h2><p class="caption bean-mobile-meta">'+esc(number(r))+' · '+esc(val(c.roast_date)||'烘焙日期待补')+'</p><p class="caption">关联 '+r.brew_count+' 次冲煮</p><button id="bean-brews">查看这包豆的冲煮</button>'+tabs(['豆子资料'])+panel();
   if(tab===0){
    html+='<div class="bean-layout"><div class="bean-information content-card">'+beanFields(c,r.display)+beanFlavorFields(r)+'</div><div class="bean-photo content-card">'+gallery(r.photos,'bean')+'</div></div><section class="content-card bean-records-panel"><h3 class="bean-brews-heading">冲煮记录</h3>';
    const linked=db.brews.filter(x=>x.coffee_id===r.id&&x.result),scores=linked.map(x=>x.score).filter(x=>x!=null),best=scores.length?Math.max(...scores):null;
    html+=linked.length?linked.map(x=>'<article class="brew-card '+(x.score!=null&&x.score===best?'best':'')+'"><a class="brew-card-text" href="#/brews/'+x.id+'"><p><strong>'+esc(val(brew(x).brew_date)||'日期未填写')+' · '+(x.score==null?'未评分':x.score.toFixed(1)+' / 5')+(x.score!=null&&x.score===best?' · 最高分':'')+'</strong></p><p>'+esc(val(brew(x).review)||'暂无个人复盘')+'</p></a>'+((flavorLinks.brews.get(String(x.id))||[]).length?flavorCards(flavorLinks.brews.get(String(x.id)),'个人风味卡'):'')+'</article>').join(''):'<p class="caption">这包豆还没有冲煮记录。</p>';
    const recipe=r.recipe||{};
    html+='<details class="official-recipe"><summary>官方推荐方案</summary><div class="details-body"><div class="recipe-fields">'+(db.presentation?.recipe_fields||[]).map(([k,name])=>'<div class="stack-field"><label>'+esc(name)+'</label><span class="value">'+esc(str(recipe[k]))+'</span></div>').join('')+'</div>'+(recipe.stages?.length?stages(recipe.stages,null,r.recipe_stage_display):'')+textField('其他',str(recipe.other),'recipe-other')+'</div></details></section><div class="narrow-photo">'+gallery(r.photos,'bean')+'</div>';
-  }else html+=(r.sources||[]).map(s=>'<section class="source-entry"><p class="caption">'+esc(s.created_at)+' · UTC</p><div class="source-text">'+esc(s.raw_text)+'</div></section>').join('')+jsonDetails('全部字段与来源',c)+jsonDetails('包装原文与来源 · 完整资料',r.sources);
+  }
   html+='</div>';
  }
  if(page==='terms')html='<h2>'+esc(r.name)+'</h2><p class="caption">统一标准名称与同义写法；原始字幕和历史资料保留。</p><div class="term-name"><label>标准名称</label><span class="value">'+esc(r.name)+'</span></div><p class="alias-label"><strong>已有别名</strong></p><p>'+esc(r.aliases||'暂无别名')+'</p>';
@@ -419,7 +420,7 @@ function showImage(img){imageSource=img;$('#lightbox img').src=img.src;$('#light
 function closeImage(){$('#lightbox').close();if(imageSource?.isConnected)imageSource.focus({preventScroll:true});imageSource=null}
 let tabTransition=0;
 async function activateTab(index,focus=false){
- if(index===tab||index<0||index>1)return;
+ if(index===tab||index<0||index>=document.querySelectorAll('#detail [role="tab"]').length)return;
  const transition=++tabTransition,currentPage=page,currentRecord=selected,previous=tab;
  const panel=$('#tab-content'),mobile=page==='brews'&&matchMedia('(max-width:640px)').matches;
  const animate=mobile&&!matchMedia('(prefers-reduced-motion:reduce)').matches;
