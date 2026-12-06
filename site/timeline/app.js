@@ -1,4 +1,4 @@
-(()=>{'use strict';let initial=[],stages=[],dose=null,readonly=false,initialized=false,context='',lastSent=null;
+(()=>{'use strict';let initial=[],stages=[],dose=null,readonly=false,initialized=false,context='',lastSent=null,durationLayout=false;
 const host=document.querySelector('#stages'),status=document.querySelector('#status');
 const fmt=t=>t==null?'':`${Math.floor(t/60)}:${String(+(t%60).toFixed(2)).padStart(2,'0')}`;
 function parseTime(text){if(!text.trim())return null;const match=text.trim().match(/^(\d+)\s*[:：]\s*([0-5]?\d(?:\.\d+)?)$/);if(match)return +match[1]*60+(+match[2]);if(/^\d+(?:\.\d+)?$/.test(text.trim()))return +text;throw Error('时间请填写 m:ss 或秒数，例如 1:08、68。');}
@@ -25,8 +25,33 @@ function render(){host.replaceChildren();stages.forEach((s,i)=>{
  const temperature=document.createElement('label');temperature.className='stage-temperature';temperature.append(input('temperature','temp',tempText(s),`${stageLabel} 水温`,'—'),document.createTextNode('°C'));
  ratioWrap.append(temperature,input('ratio','ratio',ratioValue(s),`${stageLabel} 比例`,'—'));row.append(ratioWrap);host.append(row);
  });if(readonly){host.querySelectorAll('input,textarea').forEach(e=>{e.readOnly=true;e.tabIndex=-1;e.placeholder=''});host.querySelectorAll('select').forEach(e=>{const text=document.createElement('span');text.textContent=e.value;e.replaceWith(text)});}layout();markChanged();}
-function layout(){host.querySelectorAll('.stage').forEach((row,i)=>{const s=stages[i],track=row.querySelector('.track'),complete=[s.start,s.pourEnd,s.end].every(v=>v!=null)&&s.end>s.start;
+// Fractional positions within the original full-width track. Missing endpoints do
+// not participate; the suffix bound leaves room for every later left edge.
+function durationPositions(items){
+ const result=items.map(()=>({left:0,width:1}));
+ const timed=items.map((s,index)=>({index,duration:Number.isFinite(s.start)&&Number.isFinite(s.end)&&s.start>=0&&s.end>s.start?s.end-s.start:0})).filter(s=>s.duration>0);
+ if(!timed.length)return result;
+ const longest=Math.max(...timed.map(s=>s.duration));
+ const widths=timed.map(s=>s.duration/longest),bounds=widths.map(w=>1-w);
+ for(let i=bounds.length-2;i>=0;i--)bounds[i]=Math.min(bounds[i],bounds[i+1]);
+ let left=0,right=0;
+ timed.forEach((s,i)=>{
+  const width=widths[i];
+  left=i===timed.length-1?1-width:i===0?0:Math.min(bounds[i],Math.max(left,(1-width)/2,right-width));
+  result[s.index]={left,width};right=left+width;
+ });
+ return result;
+}
+function layout(){const positions=durationLayout?durationPositions(stages):stages.map(()=>({left:0,width:1}));host.querySelectorAll('.stage').forEach((row,i)=>{const s=stages[i],track=row.querySelector('.track'),complete=[s.start,s.pourEnd,s.end].every(v=>v!=null)&&s.end>s.start;
+ const position=positions[i];track.style.width=`${position.width*100}%`;track.style.marginLeft=`${position.left*100}%`;
+ row.style.paddingTop='';row.querySelector('.stage-name').style.paddingBottom='';track.querySelectorAll('.time,.metrics').forEach(e=>e.style.top='');
+ const join=track.querySelector('.time.join');join.style.left='';join.style.transform='';
+ // Readings follow the segment's right endpoint; labels/actions keep their grid column.
+ const fullWidth=track.getBoundingClientRect().width/position.width;
+ row.querySelector('.ratio-wrap').style.transform=`translateX(${-fullWidth*Math.max(0,1-position.left-position.width)}px)`;
  const portion=complete?(s.pourEnd-s.start)/(s.end-s.start):1;track.classList.toggle('incomplete',!complete);track.style.setProperty('--portion',`${portion*100}%`);
+ if(durationLayout&&position.width<1&&!complete)join.style.left=`${Math.max(0,track.clientWidth-96)}px`;
+ if(durationLayout&&position.width<1&&complete&&document.body.classList.contains('public-phone')){join.style.left=`${portion*100}%`;join.style.transform='translateX(-50%)';}
  const px=track.clientWidth*portion;track.classList.toggle('crowded',complete&&(px<110||track.clientWidth-px<70));
  const metrics=track.querySelector('.metrics'),width=metrics.getBoundingClientRect().width,base=track.getBoundingClientRect().left;
  const desired=(complete?px:track.clientWidth)/2-width/2;
@@ -35,6 +60,23 @@ function layout(){host.querySelectorAll('.stage').forEach((row,i)=>{const s=stag
  const candidates=gaps.map(([a,b])=>Math.max(a,Math.min(b,desired))).sort((a,b)=>Math.abs(a-desired)-Math.abs(b-desired));
  const labelLeft=readonly&&document.body.classList.contains('public-phone')?Math.max(12,Math.min(track.clientWidth-width,desired)):candidates[0]??Math.max(0,Math.min(track.clientWidth-width,desired));
  track.style.setProperty('--label-left',`${labelLeft}px`);
+ if(durationLayout&&position.width<1){
+  // Very short durations still keep their true scale. Stack only colliding
+  // labels above the stroke instead of enforcing a misleading minimum width.
+  const availableLeft=-fullWidth*position.left,availableRight=fullWidth*(1-position.left)-width;
+  const preferredLabel=document.body.classList.contains('public-phone')?Math.max(12,desired):candidates[0]??desired;
+  track.style.setProperty('--label-left',`${Math.max(availableLeft,Math.min(availableRight,preferredLabel))}px`);
+  const temperatureBounds=row.querySelector('.stage-temperature').getBoundingClientRect();
+  const levels=[[[temperatureBounds.left-4,temperatureBounds.right+4]]];
+  for(const label of [track.querySelector('.time.start'),track.querySelector('.time.end'),join,metrics]){
+   if(readonly&&label.matches('.time')&&!label.value)continue;
+   const rect=label.getBoundingClientRect(),interval=[rect.left-4,rect.right+4];let level=label===metrics&&document.body.classList.contains('public-phone')?Math.max(1,levels.length):0;
+   while(levels[level]?.some(([a,b])=>interval[0]<b&&interval[1]>a))level++;
+   (levels[level]??=[]).push(interval);label.style.top=`${10-level*28}px`;
+  }
+  if(document.body.classList.contains('public-phone'))row.querySelector('.stage-name').style.paddingBottom=`${32+Math.max(0,(levels.length-1)*28-32)}px`;
+  else row.style.paddingTop=`${18+(levels.length-1)*28}px`;
+ }
  const method=row.querySelector('.method');const measure=document.createElement('span');measure.className='measure';measure.style.font=getComputedStyle(method).font;measure.textContent=method.value;document.body.append(measure);method.classList.toggle('long',measure.getBoundingClientRect().width+14>px);measure.remove();method.style.height='auto';method.style.height=`${method.scrollHeight+2}px`;
  });}
 function commit(el){const row=el.closest('.stage');if(!row)return;const i=+row.dataset.index,s=stages[i],key=el.dataset.key;let value;
@@ -52,7 +94,7 @@ function markChanged(){host.querySelectorAll('.stage').forEach((row,i)=>{const s
 function emit(){if(readonly)return;lastSent=crypto.randomUUID();parent.postMessage({isStreamlitMessage:true,type:'streamlit:setComponentValue',dataType:'json',value:{eventId:lastSent,stages}},'*');}
 function newStage(start=null){return {uid:crypto.randomUUID(),start,pourEnd:null,end:null,water_g:null,yield_g:null,kind:'水',amount:null,temp:null,method:'',ratio:null};}
 document.querySelector('#add').onclick=()=>{stages.push(newStage(stages.at(-1)?.end??null));render();emit()};
-function receive(data){document.documentElement.dataset.theme=data.theme||'dark';readonly=!!data.readonly;document.body.classList.toggle('readonly',readonly);document.body.classList.toggle('public-phone',readonly&&!!data.mobile);dose=Number(data.dose)||null;if(!initialized||context!==data.context){initial=structuredClone(data.original||data.stages||[]);stages=structuredClone(data.stages||[]);for(const s of stages){if(!s.calculated){const base=initial.find(x=>x.uid===s.uid);s.calculated=Object.fromEntries(['water_g','yield_g','temperature_c'].map(k=>[k,s[k==='temperature_c'?'temp':k]===base?.[k==='temperature_c'?'temp':k]&&!!base?.calculated?.[k]]));}}context=data.context;initialized=true;render();}else{host.querySelectorAll('.ratio').forEach((e,i)=>e.value=ratioValue(stages[i]));layout();}height();}
+function receive(data){document.documentElement.dataset.theme=data.theme||'dark';readonly=!!data.readonly;durationLayout=data.layout==='duration';document.body.classList.toggle('duration-layout',durationLayout);document.body.classList.toggle('readonly',readonly);document.body.classList.toggle('public-phone',readonly&&!!data.mobile);dose=Number(data.dose)||null;if(!initialized||context!==data.context){initial=structuredClone(data.original||data.stages||[]);stages=structuredClone(data.stages||[]);for(const s of stages){if(!s.calculated){const base=initial.find(x=>x.uid===s.uid);s.calculated=Object.fromEntries(['water_g','yield_g','temperature_c'].map(k=>[k,s[k==='temperature_c'?'temp':k]===base?.[k==='temperature_c'?'temp':k]&&!!base?.calculated?.[k]]));}}context=data.context;initialized=true;render();}else{host.querySelectorAll('.ratio').forEach((e,i)=>e.value=ratioValue(stages[i]));layout();}height();}
 let previousHeight=0;function height(){const h=Math.ceil(document.body.getBoundingClientRect().height)+4;if(h!==previousHeight){previousHeight=h;parent.postMessage({isStreamlitMessage:true,type:'streamlit:setFrameHeight',height:h},'*');parent.postMessage({type:'timeline:height',height:h},'*')}}
 window.addEventListener('message',e=>{if(e.source!==parent)return;if(e.data.type==='streamlit:render')receive(e.data.args.data);if(e.data.type==='timeline:data')receive(e.data.data);if(e.data.type==='timeline:theme'){document.documentElement.dataset.theme=e.data.theme;}});
 new ResizeObserver(()=>{if(initialized)layout();height()}).observe(host);new ResizeObserver(height).observe(document.body);document.fonts.ready.then(()=>{if(initialized)layout();height()});

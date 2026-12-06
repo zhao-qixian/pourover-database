@@ -68,6 +68,9 @@ html,body{background:transparent!important}
 /* Match the brew page tab heading on desktop and phone. */
 .stage-name{font-size:18.4px!important}
 
+/* Duration-scaled tracks may be narrower than a textarea's default box padding. */
+body.duration-layout .method{padding-inline:min(6px,10%);border:0}
+
 /* A narrow desktop column is not a phone: reserve a compact label column. */
 @media(min-width:500px) and (max-width:760px){
  body:not(.public-phone) .stage{grid-template-columns:92px minmax(0,1fr) 72px;column-gap:12px}
