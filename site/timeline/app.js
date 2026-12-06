@@ -37,7 +37,16 @@ function durationPositions(items){
  let left=0,right=0;
  timed.forEach((s,i)=>{
   const width=widths[i];
-  left=i===timed.length-1?1-width:i===0?0:Math.min(bounds[i],Math.max(left,(1-width)/2,right-width));
+  if(i===timed.length-1)left=1-width;
+  else if(i===0)left=0;
+  else{
+   // Share limited horizontal room with the later stage that constrains it,
+   // instead of moving to that bound early and aligning all remaining starts.
+   const anchor=widths.findIndex((w,j)=>j>i&&Math.abs(1-w-bounds[i])<1e-9);
+   const preferred=anchor<0?(1-width)/2:Math.min((1-width)/2,left+(bounds[i]-left)/(anchor-i+1));
+   const keepRight=right-width;
+   left=Math.min(bounds[i],Math.max(left,preferred,keepRight<=bounds[i]?keepRight:0));
+  }
   result[s.index]={left,width};right=left+width;
  });
  return result;
