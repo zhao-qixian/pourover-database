@@ -93,19 +93,45 @@ function drawConnectors(){
  if(document.body.classList.contains('vertical-timeline')||rows.length<2){svg?.remove();return;}
  if(!svg){svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.classList.add('stage-connectors');svg.setAttribute('aria-hidden','true');host.prepend(svg);}
  const origin=host.getBoundingClientRect();svg.setAttribute('viewBox',`0 0 ${origin.width} ${origin.height}`);
- const paths=[];
+ svg.replaceChildren();
+ const eligible=s=>Number.isFinite(s.start)&&Number.isFinite(s.end)&&s.start>=0&&s.end>s.start;
+ const node=(tag,attrs,parent)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v]of Object.entries(attrs))e.setAttribute(k,v);parent.append(e);return e;};
+ // A filled outline gives a continuous taper without seams between strokes.
+ function ribbon(guide,from,to,width,color,group){
+  const count=Math.max(8,Math.min(240,Math.ceil((to-from)/3))),a=[],b=[],length=guide.getTotalLength();
+  for(let j=0;j<=count;j++){
+   const d=from+(to-from)*j/count,p=guide.getPointAtLength(d),before=guide.getPointAtLength(Math.max(0,d-.4)),after=guide.getPointAtLength(Math.min(length,d+.4));
+   const dx=after.x-before.x,dy=after.y-before.y,n=Math.hypot(dx,dy)||1,w=width(d/length)/2;
+   a.push(`${(p.x-dy/n*w).toFixed(2)} ${(p.y+dx/n*w).toFixed(2)}`);b.push(`${(p.x+dy/n*w).toFixed(2)} ${(p.y-dx/n*w).toFixed(2)}`);
+  }
+  node('path',{class:'connector-ribbon',d:`M${a.join(' L')} L${b.reverse().join(' L')} Z`,fill:color},group);
+ }
  for(let i=1;i<rows.length;i++){
+  const outgoing=eligible(stages[i-1]),incoming=eligible(stages[i]);if(!outgoing&&!incoming)continue;
   const a=rows[i-1].querySelector('.line').getBoundingClientRect(),b=rows[i].querySelector('.line').getBoundingClientRect();
   const x1=a.right-origin.left,y1=a.top-origin.top+a.height/2,x2=b.left-origin.left,y2=b.top-origin.top+b.height/2;
   const visibleBoxes=(row,selector)=>[...row.querySelectorAll(selector)].filter(e=>e.getClientRects().length).map(e=>e.getBoundingClientRect());
   const bottom=Math.max(y1,...visibleBoxes(rows[i-1],'.method,.stage-actions').map(r=>r.bottom-origin.top));
   const top=Math.min(y2,...visibleBoxes(rows[i],'.time,.metrics').map(r=>r.top-origin.top));
-  const lane=(bottom+top)/2,right=x1+12,left=document.body.classList.contains('hide-stage-names')?x2-8:x2;
-  const radius=Math.max(1,Math.min(8,(lane-y1)/2,(y2-lane)/2,Math.abs(right-left)/4));
-  // Rounded return path uses the clear band between technique and next times.
-  paths.push(`<path d="M${x1} ${y1} Q${right} ${y1} ${right} ${y1+radius} L${right} ${lane-radius} Q${right} ${lane} ${right-radius} ${lane} L${left+radius} ${lane} Q${left} ${lane} ${left} ${lane+radius} L${left} ${y2-radius} Q${left} ${y2} ${x2} ${y2}"/>`);
+  const lane=(bottom+top)/2,time=rows[i].querySelector('.time.start').getBoundingClientRect();
+  const left=time.left-origin.left-32,turn=Math.min(32,Math.max(20,(lane-y1)*.5));
+  const entry=left+32,mid=(x1+entry)/2;
+  const group=node('g',{class:'stage-connector','data-from':i-1,'data-to':i},svg);
+  if(outgoing){
+   const guide=node('path',{class:'connector-guide','data-side':'outgoing',d:`M${x1} ${y1} C${x1+turn*1.333} ${y1} ${x1+turn*1.333} ${lane} ${x1} ${lane} L${mid} ${lane}`},group);
+   const length=guide.getTotalLength(),cut=length*.58,width=t=>.55+1.45*(1-t)*(1-t);
+   for(let d=0;d<cut;){
+    const end=Math.min(cut,d+6),p=guide.getPointAtLength(d),q=guide.getPointAtLength(end);
+    node('path',{class:'connector-dash',d:`M${p.x} ${p.y} L${q.x} ${q.y}`,'stroke-width':width((d+end)/2/length)},group);
+    d=end+4*(1-Math.pow(end/cut,2));
+   }
+   ribbon(guide,cut,length,width,'var(--faint)',group);
+  }
+  if(incoming){
+   const guide=node('path',{class:'connector-guide','data-side':'incoming',d:`M${mid} ${lane} L${entry} ${lane} C${left} ${lane} ${left} ${y2} ${x2} ${y2}`},group);
+   ribbon(guide,0,guide.getTotalLength(),t=>.55+5.45*t*t*(3-2*t),'var(--accent)',group);
+  }
  }
- svg.innerHTML=paths.join('');
 }
 function layout(){if(document.body.classList.contains('vertical-timeline')){verticalLayout();drawConnectors();return;}const positions=durationLayout?durationPositions(stages):stages.map(()=>({left:0,width:1}));host.querySelectorAll('.stage').forEach((row,i)=>{const s=stages[i],track=row.querySelector('.track'),complete=[s.start,s.pourEnd,s.end].every(v=>v!=null)&&s.end>s.start;
  const position=positions[i];track.style.width=`${position.width*100}%`;track.style.marginLeft=`${position.left*100}%`;
