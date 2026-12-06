@@ -110,32 +110,36 @@ function drawConnectors(){
   const outgoing=eligible(stages[i-1]),incoming=eligible(stages[i]);if(!outgoing&&!incoming)continue;
   const a=rows[i-1].querySelector('.line').getBoundingClientRect(),b=rows[i].querySelector('.line').getBoundingClientRect();
   const x1=a.right-origin.left,y1=a.top-origin.top+a.height/2,x2=b.left-origin.left,y2=b.top-origin.top+b.height/2;
-  const visibleBoxes=(row,selector)=>[...row.querySelectorAll(selector)].filter(e=>e.getClientRects().length).map(e=>e.getBoundingClientRect());
-  const bottom=Math.max(y1,...visibleBoxes(rows[i-1],'.method,.stage-actions').map(r=>r.bottom-origin.top));
-  const top=Math.min(y2,...visibleBoxes(rows[i],'.time,.metrics').map(r=>r.top-origin.top));
-  const lane=(bottom+top)/2,time=rows[i].querySelector('.time.start').getBoundingClientRect();
-  const left=time.left-origin.left-32,turn=Math.min(32,Math.max(20,(lane-y1)*.5));
-  const entry=left+32,mid=(x1+entry)/2;
+  // Identical half-turns, related by a 180-degree rotation. In particular,
+  // the straight middle meets both curves tangentially, without a tapered kink.
+  const lane=(y1+y2)/2,time=rows[i].querySelector('.time.start').getBoundingClientRect();
+  const turn=Math.max(24,x2-(time.left-origin.left)+12),control=turn*4/3,mid=(x1+x2)/2;
   const group=node('g',{class:'stage-connector','data-from':i-1,'data-to':i},svg);
   if(outgoing){
-   const guide=node('path',{class:'connector-guide','data-side':'outgoing',d:`M${x1} ${y1} C${x1+turn*1.333} ${y1} ${x1+turn*1.333} ${lane} ${x1} ${lane} L${mid} ${lane}`},group);
-   const length=guide.getTotalLength(),cut=length*.58,width=t=>.55+1.45*(1-t)*(1-t);
-   for(let d=0;d<cut;){
-    const end=Math.min(cut,d+6),p=guide.getPointAtLength(d),q=guide.getPointAtLength(end);
-    node('path',{class:'connector-dash',d:`M${p.x} ${p.y} L${q.x} ${q.y}`,'stroke-width':width((d+end)/2/length)},group);
-    d=end+4*(1-Math.pow(end/cut,2));
+   const guide=node('path',{class:'connector-guide','data-side':'outgoing',d:`M${x1} ${y1} C${x1+control} ${y1} ${x1+control} ${lane} ${x1} ${lane} L${mid} ${lane}`},group);
+   const length=guide.getTotalLength(),cut=length*.58,width=t=>{const u=Math.max(0,(t*length-18)/(length-18));return .55+1.45*(1-u*u*(3-2*u));};
+   const wait=rows[i-1].querySelector('.wait'),phase=wait.getBoundingClientRect().width%10;
+   for(let d=-phase;d<cut;d+=10){
+    const start=Math.max(0,d),end=Math.min(cut,d+6);if(end<=start)continue;
+    const points=[];for(let t=start;t<end;t+=1){const p=guide.getPointAtLength(t);points.push(`${p.x} ${p.y}`);}const q=guide.getPointAtLength(end);points.push(`${q.x} ${q.y}`);
+    node('path',{class:'connector-dash',d:`M${points.join(' L')}`,'stroke-width':width((start+end)/2/length)},group);
    }
    ribbon(guide,cut,length,width,'var(--faint)',group);
   }
   if(incoming){
-   const guide=node('path',{class:'connector-guide','data-side':'incoming',d:`M${mid} ${lane} L${entry} ${lane} C${left} ${lane} ${left} ${y2} ${x2} ${y2}`},group);
-   ribbon(guide,0,guide.getTotalLength(),t=>.55+5.45*t*t*(3-2*t),'var(--accent)',group);
+   const guide=node('path',{class:'connector-guide','data-side':'incoming',d:`M${mid} ${lane} L${x2} ${lane} C${x2-control} ${lane} ${x2-control} ${y2} ${x2} ${y2}`},group);
+   const length=guide.getTotalLength();
+   ribbon(guide,0,length,t=>{const u=Math.min(1,t*length/(length-18));return .55+5.45*u*u*(3-2*u);},'var(--accent)',group);
   }
  }
 }
 function layout(){if(document.body.classList.contains('vertical-timeline')){verticalLayout();drawConnectors();return;}const positions=durationLayout?durationPositions(stages):stages.map(()=>({left:0,width:1}));host.querySelectorAll('.stage').forEach((row,i)=>{const s=stages[i],track=row.querySelector('.track'),complete=[s.start,s.pourEnd,s.end].every(v=>v!=null)&&s.end>s.start;
  const position=positions[i];track.style.width=`${position.width*100}%`;track.style.marginLeft=`${position.left*100}%`;
  row.style.paddingTop='';row.querySelector('.stage-name').style.paddingBottom='';track.querySelectorAll('.time,.metrics').forEach(e=>e.style.top='');
+ // Use the visible digits, not a fixed 64px empty input box, for collision
+ // detection. Preserve an editable target and grow for longer timestamps.
+ const measureTime=document.createElement('span');measureTime.className='measure';document.body.append(measureTime);
+ track.querySelectorAll('.time').forEach(el=>{measureTime.style.font=getComputedStyle(el).font;measureTime.style.fontVariantNumeric='tabular-nums';measureTime.textContent=el.value||el.placeholder||'0:00';el.style.width=`${Math.ceil(measureTime.getBoundingClientRect().width)+8}px`;});measureTime.remove();
  const join=track.querySelector('.time.join');join.style.left='';join.style.transform='';
  // Readings follow the segment's right endpoint; labels/actions keep their grid column.
  const fullWidth=track.getBoundingClientRect().width/position.width;
