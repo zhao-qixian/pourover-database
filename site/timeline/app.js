@@ -46,15 +46,16 @@ function verticalLayout(){
  const rows=[...host.querySelectorAll('.stage')],positions=durationPositions(stages);
  const measurements=rows.map((row,i)=>{
   const method=row.querySelector('.method');method.style.height='auto';method.style.height=`${method.scrollHeight+2}px`;
-  return Math.max(196,method.scrollHeight+40);
+  const readingsHeight=(stages[i].temp==null?0:24)+(ratioValue(stages[i])?24:0);
+  return Math.max(166,method.scrollHeight+Math.max(14,readingsHeight+12)+14);
  });
  // Use one time scale for readable ordinary stages. Limit pathological ratios
  // so a one-second stage cannot create a multi-screen blank waiting section.
- const full=Math.max(260,...measurements.map((h,i)=>h/positions[i].width));
+ const full=Math.max(220,...measurements.map((h,i)=>h/positions[i].width));
  const natural=positions.map((p,i)=>Math.max(measurements[i],full*p.width));
  const compact=natural.reduce((a,b)=>a+b,0)>16000;
  rows.forEach((row,i)=>{
-  const s=stages[i],track=row.querySelector('.track'),h=compact?Math.max(measurements[i],260*positions[i].width):natural[i];
+  const s=stages[i],track=row.querySelector('.track'),h=compact?Math.max(measurements[i],220*positions[i].width):natural[i];
   const complete=[s.start,s.pourEnd,s.end].every(Number.isFinite)&&s.end>s.start&&s.pourEnd>=s.start&&s.pourEnd<=s.end;
   const portion=complete?(s.pourEnd-s.start)/(s.end-s.start):1;
   row.style.height=`${h}px`;track.style.setProperty('--portion',`${portion*100}%`);track.classList.toggle('incomplete',!complete);
@@ -69,9 +70,9 @@ function verticalLayout(){
   if(!start.hidden)labels.push({node:start,y:i>0?32:0,fixed:true});
   if(!metrics.hidden)labels.push({node:metrics,y:Math.min(h*.3,h*portion/2),min:32});
   if(!join.hidden)labels.push({node:join,y:complete?h*portion:h*.5,min:56});
-  // The temperature and ratio sit together immediately above this stage's end.
+  // Pin readings to the card's right edge, aligned with this segment's top.
   const readingsHeight=(temp.hidden?0:24)+(ratio.hidden?0:24);
-  if(!readings.hidden)labels.push({node:readings,y:h-24-readingsHeight/2,size:readingsHeight});
+  readings.style.top='0px';
   if(!end.hidden)labels.push({node:end,y:h,fixed:true});
   let bottom=-14;
   for(const label of labels){const half=(label.size||26)/2;if(!label.fixed)label.y=Math.max(label.y,label.min||0,bottom+6+half);bottom=label.y+half;}
@@ -84,7 +85,7 @@ function verticalLayout(){
   leader.setAttribute('viewBox',`0 0 ${axis+6} ${h}`);leader.setAttribute('width',axis+6);leader.setAttribute('height',h);
   leader.innerHTML=complete&&joinLabel&&Math.abs(joinLabel.y-h*portion)>3?`<path d="M${axis+3} ${h*portion} L${axis-9} ${joinLabel.y}"/>`:'';
   const method=row.querySelector('.method'),wrap=row.querySelector('.method-wrap'),mh=method.getBoundingClientRect().height;
-  wrap.style.top=`${Math.max(14,Math.min(h-mh-14,h*portion/2-mh/2))}px`;
+  wrap.style.top=`${Math.max(readingsHeight?readingsHeight+12:14,Math.min(h-mh-14,h*portion/2-mh/2))}px`;
  });
 }
 function layout(){if(document.body.classList.contains('vertical-timeline')){verticalLayout();return;}const positions=durationLayout?durationPositions(stages):stages.map(()=>({left:0,width:1}));host.querySelectorAll('.stage').forEach((row,i)=>{const s=stages[i],track=row.querySelector('.track'),complete=[s.start,s.pourEnd,s.end].every(v=>v!=null)&&s.end>s.start;

@@ -98,7 +98,7 @@ body.readonly.public-phone.vertical-timeline .tick.join{top:var(--portion);heigh
 body.readonly.public-phone.vertical-timeline .time{left:0;right:auto;transform:none;width:calc(var(--vertical-axis) - 14px);height:26px;text-align:right;font-size:14px;line-height:24px}
 body.readonly.public-phone.vertical-timeline .metrics{left:0;width:calc(var(--vertical-axis) - 14px);height:26px;justify-content:flex-end;font-size:14px}
 body.readonly.public-phone.vertical-timeline .metrics input{font-size:14px}
-body.readonly.public-phone.vertical-timeline .ratio-wrap{position:absolute;left:0;right:auto;width:calc(var(--vertical-axis) - 14px);padding:0;display:flex;flex-direction:column;align-items:flex-end;transform:none}
+body.readonly.public-phone.vertical-timeline .ratio-wrap{position:absolute;left:auto;right:0;top:0;width:76px;padding:0;display:flex;flex-direction:column;align-items:flex-end;transform:none}
 body.readonly.public-phone.vertical-timeline .stage-temperature{position:static;height:24px;line-height:24px;font-size:14px;justify-content:flex-end}
 body.readonly.public-phone.vertical-timeline .stage-temperature .temperature{width:4.6ch;text-align:right;height:24px;font-size:14px}
 body.readonly.public-phone.vertical-timeline .ratio{height:24px;line-height:24px;font-size:14px;text-align:right}
