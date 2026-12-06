@@ -13,7 +13,7 @@ const tempText=s=>readonly&&s.display?.temperature_c!=null?s.display.temperature
 function ratioValue(s){if(readonly&&s.display?.ratio!=null)return s.display.ratio;return s.amount==null||!(dose>0)?'':`1:${oneDecimal(s.amount,dose)}`;}
 function render(){host.replaceChildren();stages.forEach((s,i)=>{
  const row=document.createElement('div');row.className='stage';row.dataset.index=i;
- const stageLabel=names[i]||`第${i+1}段`;const title=document.createElement('div');title.className='stage-name';title.textContent=stageLabel;row.append(title);if(!readonly){const del=document.createElement('button');del.className='remove-stage';del.textContent='删除';del.setAttribute('aria-label',`删除第${i+1}段`);del.onclick=()=>{stages.splice(i,1);render();emit()};const actions=document.createElement('div');actions.className='stage-actions';const insert=document.createElement('button');insert.className='insert-stage';insert.textContent='插入';insert.setAttribute('aria-label','在第'+(i+1)+'段下方插入一段');insert.onclick=()=>{stages.splice(i+1,0,newStage());render();emit()};actions.append(del,insert);title.append(actions);}
+ const stageLabel=names[i]||`第${i+1}段`;const title=document.createElement('div');title.className='stage-name';const titleText=document.createElement('span');titleText.className='stage-title';titleText.textContent=stageLabel;title.append(titleText);row.append(title);if(!readonly){const del=document.createElement('button');del.className='remove-stage';del.textContent='删除';del.setAttribute('aria-label',`删除第${i+1}段`);del.onclick=()=>{stages.splice(i,1);render();emit()};const actions=document.createElement('div');actions.className='stage-actions';const insert=document.createElement('button');insert.className='insert-stage';insert.textContent='插入';insert.setAttribute('aria-label','在第'+(i+1)+'段下方插入一段');insert.onclick=()=>{stages.splice(i+1,0,newStage());render();emit()};actions.append(del,insert);title.append(actions);}
  const track=document.createElement('div');track.className='track';
  const metrics=document.createElement('div');metrics.className='metrics';
  const type=document.createElement('select');type.dataset.key='kind';type.setAttribute('aria-label',`${stageLabel} 注水量或出液量`);for(const k of ['水','液']){const o=document.createElement('option');o.value=k;o.textContent=k;type.append(o)}type.value=s.kind;metrics.append(type,input('amount','amount',amountText(s),`${stageLabel} ${s.kind==='水'?'注水':'出液'}量`,'—'),document.createTextNode('g'));
@@ -144,5 +144,10 @@ function receive(data){const vertical=!!data.readonly&&!!data.mobile,orientation
 let previousHeight=0;function height(){const h=Math.ceil(document.body.getBoundingClientRect().height)+4;if(h!==previousHeight){previousHeight=h;parent.postMessage({isStreamlitMessage:true,type:'streamlit:setFrameHeight',height:h},'*');parent.postMessage({type:'timeline:height',height:h},'*')}}
 window.addEventListener('message',e=>{if(e.source!==parent)return;if(e.data.type==='streamlit:render')receive(e.data.args.data);if(e.data.type==='timeline:data')receive(e.data.data);if(e.data.type==='timeline:theme'){document.documentElement.dataset.theme=e.data.theme;}});
 new ResizeObserver(()=>{if(initialized)layout();height()}).observe(host);new ResizeObserver(height).observe(document.body);document.fonts.ready.then(()=>{if(initialized)layout();height()});
+// Match the OUTER page's brew-data breakpoint, not a narrow iframe column.
+let stackedPage;
+try{stackedPage=parent.matchMedia('(max-width:900px)');}catch{stackedPage=matchMedia('(max-width:900px)');}
+function syncStageNames(){document.body.classList.toggle('hide-stage-names',stackedPage.matches);if(initialized)layout();height();}
+stackedPage.addEventListener('change',syncStageNames);syncStageNames();
 parent.postMessage({isStreamlitMessage:true,type:'streamlit:componentReady',apiVersion:1},'*');parent.postMessage({type:'timeline:ready'},'*');
 })();

@@ -67,6 +67,8 @@ html,body{background:transparent!important}
 
 /* Match the brew page tab heading on desktop and phone. */
 .stage-name{font-size:18.4px!important}
+/* Same 900px outer-page breakpoint as the stacked brew plan; keep edit actions. */
+body.hide-stage-names .stage-title{display:none}
 
 /* Duration-scaled tracks may be narrower than a textarea's default box padding. */
 body.duration-layout .method{padding-inline:min(6px,10%);border:0}
