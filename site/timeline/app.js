@@ -23,7 +23,7 @@ function render(){host.replaceChildren();stages.forEach((s,i)=>{
  const wrap=document.createElement('div');wrap.className='method-wrap';const method=document.createElement('textarea');method.className='method';method.dataset.key='method';method.rows=1;method.value=s.method;method.placeholder='填写手法';method.setAttribute('aria-label',`${stageLabel} 手法`);wrap.append(method);track.append(wrap);row.append(track);
  const ratioWrap=document.createElement('div');ratioWrap.className='ratio-wrap';
  const temperature=document.createElement('label');temperature.className='stage-temperature';temperature.append(input('temperature','temp',tempText(s),`${stageLabel} 水温`,'—'),document.createTextNode('°C'));
- ratioWrap.append(temperature,input('ratio','ratio',ratioValue(s),`${stageLabel} 比例`,'—'));row.append(ratioWrap);host.append(row);
+ ratioWrap.append(temperature,input('ratio','ratio',ratioValue(s),`${stageLabel} 比例`,'—'));const actions=title.querySelector('.stage-actions');if(actions)ratioWrap.append(actions);row.append(ratioWrap);host.append(row);
  });if(readonly){host.querySelectorAll('input,textarea').forEach(e=>{e.readOnly=true;e.tabIndex=-1;e.placeholder=''});host.querySelectorAll('select').forEach(e=>{const text=document.createElement('span');text.textContent=e.value;e.replaceWith(text)});}layout();markChanged();}
 // Fractional positions within the original full-width track. Missing endpoints do
 // not participate; the suffix bound leaves room for every later left edge.
@@ -122,7 +122,7 @@ function layout(){if(document.body.classList.contains('vertical-timeline')){vert
     (amount/2+endWidth+stopWidth+12)/(1-portion/2));
    // Grow only when it can solve the collision within the existing full width;
    // otherwise keep the compact stage and retain the upward-label fallback.
-   if(centered<=full)needed=Math.max(needed,centered);
+   if(centered<=full)needed=Math.max(needed,Math.ceil(centered)+2);
   }
   return Math.min(1,needed/full);
  });measureTime.remove();
@@ -161,7 +161,7 @@ function layout(){if(document.body.classList.contains('vertical-timeline')){vert
    (levels[level]??=[]).push(interval);label.style.top=`${10-level*28}px`;
   }
   if(document.body.classList.contains('public-phone'))row.querySelector('.stage-name').style.paddingBottom=`${32+Math.max(0,(levels.length-1)*28-32)}px`;
-  else row.style.paddingTop=`${18+(levels.length-1)*28}px`;
+  else row.style.paddingTop=`${10+(levels.length-1)*28}px`;
  }
  const method=row.querySelector('.method');const measure=document.createElement('span');measure.className='measure';measure.style.font=getComputedStyle(method).font;measure.textContent=method.value;document.body.append(measure);method.classList.toggle('long',measure.getBoundingClientRect().width+14>px);measure.remove();method.style.height='auto';method.style.height=`${method.scrollHeight+2}px`;
  });}

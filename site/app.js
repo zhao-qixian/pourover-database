@@ -227,7 +227,7 @@ function stages(items,dose,displays=[]){
  const data=list.map((s,i)=>{const start=val(s.start_seconds),duration=val(s.pour_seconds),wait=val(s.wait_seconds),stop=val(s.pour_end_seconds)??(start!=null&&duration!=null?start+duration:null),water=val(s.water_g),output=val(s.yield_g);return {uid:String(i),start,pourEnd:stop,end:val(s.end_seconds)??(stop!=null&&wait!=null?stop+wait:(i+1<list.length?val(list[i+1].start_seconds):total)),water_g:water,yield_g:output,kind:output!=null?'液':'水',amount:output??water,temp:val(s.temperature_c),method:val(s.technique)||'',ratio:null,display:displays[i]||{}};});
  for(const key of timelinePayloads.keys())if(!document.getElementById(key))timelinePayloads.delete(key);
  timelinePayloads.set(id,{stages:data,dose,readonly:true,layout:'duration',mobile:timelinePhone.matches,context:id,theme:document.documentElement.dataset.theme});
- return '<iframe class="timeline-frame" id="'+id+'" title="分段冲煮方案" src="./timeline/index.html?v=df68a1ab1fc7dbef" style="width:100%;height:'+Math.max(140,list.length*125)+'px;border:0;display:block"></iframe>';
+ return '<iframe class="timeline-frame" id="'+id+'" title="分段冲煮方案" src="./timeline/index.html?v=4c334757f7126ba7" style="width:100%;height:'+Math.max(140,list.length*125)+'px;border:0;display:block"></iframe>';
 }
 window.addEventListener('message',e=>{if(e.origin!==location.origin)return;const frame=[...document.querySelectorAll('.timeline-frame')].find(f=>f.contentWindow===e.source);if(!frame)return;if(e.data?.type==='timeline:ready'){e.source.postMessage({type:'timeline:data',data:timelinePayloads.get(frame.id)},location.origin);installBrewSwipe(frame.contentDocument,frame);}if(e.data?.type==='timeline:height'&&Number.isFinite(e.data.height))frame.style.height=Math.max(60,Math.min(20000,e.data.height))+'px';});
 new MutationObserver(()=>{document.querySelectorAll('.timeline-frame').forEach(f=>f.contentWindow?.postMessage({type:'timeline:theme',theme:document.documentElement.dataset.theme},location.origin));}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
@@ -347,6 +347,51 @@ function scrollToSelectedDetail(r){
   window.scrollTo({top,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});
  });
 }
+// Read-only annotated brewing summary; saved values and evidence stay unchanged.
+function annotatedBrewSummary(b,display){
+ const value=k=>val(b[k]);
+ const number=v=>v==null?'':String(v).replace(/(\.\d*?[1-9])0+$|\.0+$/,'$1');
+ const shown=k=>number(display[k]??value(k));
+ const mass=k=>shown(k)+(value(k)==null?'':'g');
+ const ratio=k=>(display[k]||value(k)||'').replace(/\s*[:：]\s*/g,' : ');
+ const note=(label,text,cls='')=>text?`<span class="annotated-value ${cls}"><small>${esc(label)}</small><span>${esc(text)}</span></span>`:'';
+ const join=(items,separator)=>items.filter(Boolean).join(`<span class="summary-separator">${separator}</span>`);
+ const parts=value('grind_parts');
+ const grind=parts?.length?parts.map(p=>number(p.number)).join('+'):value('grind');
+ const meshes=value('sieve_mesh');
+ const sieve=value('sieved')===false?'':meshes?.length?meshes.map(n=>n+'目').join('+')+'筛粉':value('sieved')===true?'已筛粉':'';
+ const grinder=join([note('磨豆机',value('grinder')),note('研磨度',grind)],'·');
+ const row1=join([grinder,note('',sieve)],'·');
+ const equipment=join([note('滤杯',value('dripper')),note('滤纸',value('paper')),...(value('auxiliary')||[]).map(v=>note('',v))],'·');
+ const waterNote=note('用水',value('water'));
+ const row2=equipment+(waterNote?`<span class="equipment-water">${equipment?'<span class="summary-separator">·</span>':''}${waterNote}</span>`:'');
+ const ratioParts=(key,amount)=>{const r=String(display[key]||value(key)||'').split(/[:：]/).map(Number);return r.length===2&&r.every(Number.isFinite)&&r[0]>0?r[1]/r[0]:value('dose_g')>0&&amount!=null?Math.round(amount/value('dose_g')*10)/10:null;};
+ const formulas=[];
+ const ice=value('ice_g');
+ const water=value('water_g')??value('computed_water_g');
+ const types=[];
+ if(water!=null||value('ratio'))types.push(['水',water,water==null?'':number(display[value('water_g')!=null?'water_g':'computed_water_g']??water)+'g','ratio']);
+ if(value('yield_g')!=null||value('yield_ratio'))types.push(['液',value('yield_g'),mass('yield_g'),'yield_ratio']);
+ if(!types.length&&ice!=null)types.push(['冰',ice,mass('ice_g'),'ice_ratio']);
+ for(const [type,amount,amountText,key] of types){
+  const icy=ice!=null&&type!=='冰';
+  const labels=['粉',type,...(icy?['冰']:[])],values=[mass('dose_g'),amountText,...(icy?[mass('ice_g')]:[])];
+  const cells=(items,row)=>items.map((text,i)=>`${i?`<span class="mass-colon ${row}" style="grid-row:${row==='annotation'?1:2};grid-column:${i*2}">:</span>`:''}<span class="${row}" style="grid-row:${row==='annotation'?1:2};grid-column:${i*2+1}">${esc(text||'—')}</span>`).join('');
+  const massGrid=`<span class="mass-grid" style="grid-template-columns:${labels.map(()=> 'max-content').join(' 12px ')}">${cells(labels,'annotation')}${cells(values,'mass-number')}</span>`;
+  let ratioText=ratio(key);
+  if(icy){const base=ratioParts(key,amount),icePart=ratioParts('ice_ratio',ice);ratioText=base!=null&&icePart!=null?'1 : '+number(base)+' : '+number(icePart):'';}
+  if(!ratioText&&value('dose_g')>0&&amount!=null)ratioText='1 : '+number(Math.round(amount/value('dose_g')*10)/10);
+  formulas.push(`<div class="summary-formula">${massGrid}${ratioText?`<span class="equals">=</span>${note('粉'+type+(icy?'冰':'')+'比',ratioText,'formula-ratio')}`:''}</div>`);
+ }
+ if(!formulas.length&&value('dose_g')!=null)formulas.push(`<div class="summary-formula">${note('粉量',mass('dose_g'))}</div>`);
+ let bypass='';
+ if(value('bypass_ratio'))bypass='Bypass '+(b.bypass_ratio.status==='estimated'?'约 ':'')+ratio('bypass_ratio');
+ else if(value('bypass_water_g')>0)bypass='Bypass '+mass('bypass_water_g');
+ else if(value('bypass')===true&&value('bypass_water_g')==null)bypass='Bypass';
+ const footer=join([note('水温',value('temperature_c')==null?'':shown('temperature_c')+'°C'),note('总时长',time(value('duration_seconds')).replace(/\s*:\s*/g,':')),note('',value('cutoff')===true?'截流':''),note('',bypass)],'·');
+ return `<div class="content-card annotated-brew-card"><div class="equipment-summary"><div class="summary-line">${row1}</div><div class="summary-line equipment-line">${row2}</div></div><div class="recipe-summary">${formulas.join('')}<div class="summary-line summary-footer">${footer}</div></div></div>`;
+}
+
 function renderDetail(r){
  if(!r){$('#detail').innerHTML='<p class="empty">没有匹配记录，请调整筛选条件。</p>';return}
  if(r.detail_ref&&!r.detailLoaded){
@@ -361,8 +406,7 @@ function renderDetail(r){
   else{
    html+='<div class="brew-header">'+(r.coffee_deleted?'<p class="caption">豆子已归档，保留当时资料</p>':'<a class="button" href="#/beans/'+r.coffee_id+'">查看这包豆</a>')+tabs(['冲煮数据','风味与复盘'])+'</div><div class="detail-layout"><div class="detail-body">'+panel();
    if(tab===0){
-    const bare=keys=>'<div class="bare-fields bare-'+keys.length+'">'+keys.map(k=>'<span class="value" aria-label="'+esc(label(k))+'">'+esc(val(b[k])==null&&!(k==='sieve_mesh'&&val(b.sieved)!=null)?'':formatted(b[k],k,b,display))+'</span>').join('')+'</div>';
-    html+='<div class="brew-data-sections content-card"><div class="brew-parameters"><h4>设备</h4>'+bare(['grinder','grind_parts','sieve_mesh'])+bare(['dripper','paper','auxiliary','water'])+section('粉量与比例',b,['dose_g',null,...[['ratio','water_g'],['yield_ratio','yield_g'],['ice_ratio','ice_g']].filter(row=>row.some(k=>String(formatted(b[k],k,b,display)).trim()!=='')).flat(),'cutoff','bypass_water_g'],display)+'</div><section class="brew-recipe-section"><h4>冲煮方案</h4>'+fields(b,['temperature_c','duration_seconds'],display)+'<div class="text-value recipe">'+esc(val(b.recipe))+'</div></section></div>';
+    html+=annotatedBrewSummary(b,display);
     if(val(b.stages)?.length)html+='<section class="content-card stages-card">'+stages(val(b.stages),val(b.dose_g),r.stage_display)+'</section>';
    }
    if(tab===1)html+='<div class="text-fields">'+textField(label('review'),val(b.review),'review-field')+'<div class="personal-flavors">'+textField(label('personal_flavors'),str(val(b.personal_flavors)),'flavor-field')+flavorCards(flavorLinks.brews.get(String(r.id))||[],'个人风味卡')+brewOfficialFlavors(r)+'</div>'+'</div><hr><div class="rating-row"><div class="score"><label>评分</label><span class="value '+(r.score==null?'missing':'')+'">'+(r.score==null?'未评分':r.score.toFixed(1))+'</span></div>'+ratingGuide()+'</div>';

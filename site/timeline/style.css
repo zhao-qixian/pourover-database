@@ -118,3 +118,18 @@ body.hide-stage-names:not(.vertical-timeline) .ratio-wrap{grid-column:2;grid-row
 body.hide-stage-names:not(.vertical-timeline) .stage-name{grid-column:1;grid-row:2;padding:0!important}
 body.hide-stage-names.readonly:not(.vertical-timeline) .stage-name{display:none}
 body.hide-stage-names:not(.vertical-timeline) .time.start{left:0;transform:none;text-align:left}
+
+/* Compact stages: controls sit below the readings, outside row sizing. */
+.stage-name{display:none!important}
+body:not(.vertical-timeline){padding-inline:36px}
+body.readonly.public-phone.vertical-timeline{padding-inline:24px}
+body:not(.vertical-timeline) .stage{grid-template-columns:minmax(0,1fr) 40px!important;column-gap:40px!important}
+body:not(.vertical-timeline) .track{grid-column:1!important;grid-row:1!important}
+body:not(.vertical-timeline) .ratio-wrap{grid-column:2!important;grid-row:1!important;padding-left:0!important}
+body:not(.vertical-timeline) .stage-temperature{left:0!important}
+body:not(.vertical-timeline) .ratio{width:calc(100% + 6px)}
+body:not(.vertical-timeline) .stage{padding-top:10px;padding-bottom:0}
+body:not(.vertical-timeline) .time.start{left:0;transform:none;text-align:left}
+
+body:not(.readonly) .ratio-wrap .stage-actions{position:absolute;top:66px;left:0;display:flex;gap:8px;white-space:nowrap}
+body:not(.readonly) .ratio-wrap .stage-actions button{margin:0;padding:0;font-size:12px;line-height:20px}
