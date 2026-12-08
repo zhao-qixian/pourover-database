@@ -53,19 +53,19 @@ function durationPositions(items,minWidths=[]){
  return result;
 }
 function verticalLayout(){
- const rows=[...host.querySelectorAll('.stage')],positions=durationPositions(stages);
+ const rows=[...host.querySelectorAll('.stage')];
  const measurements=rows.map((row,i)=>{
   const method=row.querySelector('.method');method.style.height='auto';method.style.height=`${method.scrollHeight+2}px`;
   const readingsHeight=(stages[i].temp==null?0:24)+(ratioValue(stages[i])?24:0);
   return Math.max(144,method.scrollHeight+Math.max(14,readingsHeight+12)+14);
  });
- // Use one time scale for readable ordinary stages. Limit pathological ratios
- // so a one-second stage cannot create a multi-screen blank waiting section.
- const full=Math.max(190,...measurements.map((h,i)=>h/positions[i].width));
- const natural=positions.map((p,i)=>Math.max(measurements[i],full*p.width));
- const compact=natural.reduce((a,b)=>a+b,0)>16000;
+ // One scale across all brews. A short stage or long method may grow only
+ // its own row; neither may magnify the other stages or another brew.
+ const pixelsPerSecond=2.6;
  rows.forEach((row,i)=>{
-  const s=stages[i],track=row.querySelector('.track'),h=compact?Math.max(measurements[i],190*positions[i].width):natural[i];
+  const s=stages[i],track=row.querySelector('.track');
+  const timed=Number.isFinite(s.start)&&Number.isFinite(s.end)&&s.start>=0&&s.end>s.start;
+  const h=Math.max(measurements[i],timed?(s.end-s.start)*pixelsPerSecond:190);
   const complete=[s.start,s.pourEnd,s.end].every(Number.isFinite)&&s.end>s.start&&s.pourEnd>=s.start&&s.pourEnd<=s.end;
   const portion=complete?(s.pourEnd-s.start)/(s.end-s.start):1;
   row.style.height=`${h}px`;track.style.setProperty('--portion',`${portion*100}%`);track.classList.toggle('incomplete',!complete);
