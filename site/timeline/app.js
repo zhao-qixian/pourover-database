@@ -27,12 +27,12 @@ function render(){host.replaceChildren();stages.forEach((s,i)=>{
  });if(readonly){host.querySelectorAll('input,textarea').forEach(e=>{e.readOnly=true;e.tabIndex=-1;e.placeholder=''});host.querySelectorAll('select').forEach(e=>{const text=document.createElement('span');text.textContent=e.value;e.replaceWith(text)});}layout();markChanged();}
 // Fractional positions within the original full-width track. Missing endpoints do
 // not participate; the suffix bound leaves room for every later left edge.
-function durationPositions(items){
+function durationPositions(items,minWidths=[]){
  const result=items.map(()=>({left:0,width:1}));
  const timed=items.map((s,index)=>({index,duration:Number.isFinite(s.start)&&Number.isFinite(s.end)&&s.start>=0&&s.end>s.start?s.end-s.start:0})).filter(s=>s.duration>0);
  if(!timed.length)return result;
  const longest=Math.max(...timed.map(s=>s.duration));
- const widths=timed.map(s=>s.duration/longest),bounds=widths.map(w=>1-w);
+ const widths=timed.map(s=>Math.min(1,Math.max(s.duration/longest,minWidths[s.index]||0))),bounds=widths.map(w=>1-w);
  for(let i=bounds.length-2;i>=0;i--)bounds[i]=Math.min(bounds[i],bounds[i+1]);
  let left=0,right=0;
  timed.forEach((s,i)=>{
@@ -98,13 +98,20 @@ function verticalLayout(){
   wrap.style.top=`${Math.max(readingsHeight?readingsHeight+12:14,Math.min(h-mh-14,h*portion/2-mh/2))}px`;
  });
 }
-function layout(){if(document.body.classList.contains('vertical-timeline')){verticalLayout();return;}const positions=durationLayout?durationPositions(stages):stages.map(()=>({left:0,width:1}));host.querySelectorAll('.stage').forEach((row,i)=>{const s=stages[i],track=row.querySelector('.track'),complete=[s.start,s.pourEnd,s.end].every(v=>v!=null)&&s.end>s.start;
+function layout(){if(document.body.classList.contains('vertical-timeline')){verticalLayout();return;}
+ const rows=[...host.querySelectorAll('.stage')],measureTime=document.createElement('span');measureTime.className='measure';document.body.append(measureTime);
+ const minimums=rows.map(row=>{
+  const track=row.querySelector('.track');track.style.width='100%';track.style.marginLeft='0%';
+  track.querySelectorAll('.time').forEach(el=>{measureTime.style.font=getComputedStyle(el).font;measureTime.style.fontVariantNumeric='tabular-nums';measureTime.textContent=el.value||el.placeholder||'0:00';el.style.width=`${Math.ceil(measureTime.getBoundingClientRect().width)+8}px`;});
+  const times=[...track.querySelectorAll('.time')].filter(el=>!readonly||el.value);
+  const start=track.querySelector('.time.start'),outside=start.getBoundingClientRect().right<=track.getBoundingClientRect().left;
+  // Enough room for times and the amount; only short segments depart from scale.
+  const needed=times.reduce((n,el)=>n+(outside&&el===start?0:el.getBoundingClientRect().width+8),0)+track.querySelector('.metrics').getBoundingClientRect().width+8;
+  return Math.min(1,needed/track.getBoundingClientRect().width);
+ });measureTime.remove();
+ const positions=durationLayout?durationPositions(stages,minimums):stages.map(()=>({left:0,width:1}));rows.forEach((row,i)=>{const s=stages[i],track=row.querySelector('.track'),complete=[s.start,s.pourEnd,s.end].every(v=>v!=null)&&s.end>s.start;
  const position=positions[i];track.style.width=`${position.width*100}%`;track.style.marginLeft=`${position.left*100}%`;
  row.style.paddingTop='';row.querySelector('.stage-name').style.paddingBottom='';track.querySelectorAll('.time,.metrics').forEach(e=>e.style.top='');
- // Use the visible digits, not a fixed 64px empty input box, for collision
- // detection. Preserve an editable target and grow for longer timestamps.
- const measureTime=document.createElement('span');measureTime.className='measure';document.body.append(measureTime);
- track.querySelectorAll('.time').forEach(el=>{measureTime.style.font=getComputedStyle(el).font;measureTime.style.fontVariantNumeric='tabular-nums';measureTime.textContent=el.value||el.placeholder||'0:00';el.style.width=`${Math.ceil(measureTime.getBoundingClientRect().width)+8}px`;});measureTime.remove();
  const join=track.querySelector('.time.join');join.style.left='';join.style.transform='';
  // Readings follow the segment's right endpoint; labels/actions keep their grid column.
  const fullWidth=track.getBoundingClientRect().width/position.width;
@@ -113,6 +120,13 @@ function layout(){if(document.body.classList.contains('vertical-timeline')){vert
  if(durationLayout&&position.width<1&&!complete)join.style.left=`${Math.max(0,track.clientWidth-96)}px`;
  if(durationLayout&&position.width<1&&complete&&document.body.classList.contains('public-phone')){join.style.left=`${portion*100}%`;join.style.transform='translateX(-50%)';}
  const px=track.clientWidth*portion;track.classList.toggle('crowded',complete&&(px<110||track.clientWidth-px<70));
+ // Shift a cramped pour-stop label left, never onto a higher baseline.
+ const start=track.querySelector('.time.start'),end=track.querySelector('.time.end');
+ if((!readonly||join.value)&&(!readonly||end.value)){
+  const base=track.getBoundingClientRect().left,j=join.getBoundingClientRect(),e=end.getBoundingClientRect(),a=start.getBoundingClientRect();
+  const left=Math.max((!readonly||start.value)?a.right-base+8:0,Math.min(j.left-base,e.left-base-j.width-8));
+  join.style.left=`${left}px`;join.style.transform='none';
+ }
  const metrics=track.querySelector('.metrics'),width=metrics.getBoundingClientRect().width;
  const desired=(complete?px:track.clientWidth)/2-width/2;
  // Keep the amount anchored to the pour (or the whole incomplete segment).
@@ -126,7 +140,7 @@ function layout(){if(document.body.classList.contains('vertical-timeline')){vert
   for(const label of [track.querySelector('.time.start'),track.querySelector('.time.end'),join,metrics]){
    if(readonly&&label.matches('.time')&&!label.value)continue;
    const rect=label.getBoundingClientRect(),interval=[rect.left-4,rect.right+4];let level=label===metrics&&document.body.classList.contains('public-phone')?Math.max(1,levels.length):0;
-   while(levels[level]?.some(([a,b])=>interval[0]<b&&interval[1]>a))level++;
+   if(label===metrics)while(levels[level]?.some(([a,b])=>interval[0]<b&&interval[1]>a))level++;
    (levels[level]??=[]).push(interval);label.style.top=`${10-level*28}px`;
   }
   if(document.body.classList.contains('public-phone'))row.querySelector('.stage-name').style.paddingBottom=`${32+Math.max(0,(levels.length-1)*28-32)}px`;
