@@ -15,7 +15,7 @@ function render(){host.replaceChildren();stages.forEach((s,i)=>{
  const row=document.createElement('div');row.className='stage';row.dataset.index=i;
  const stageLabel=names[i]||`第${i+1}段`;const title=document.createElement('div');title.className='stage-name';const titleText=document.createElement('span');titleText.className='stage-title';titleText.textContent=stageLabel;title.append(titleText);row.append(title);if(!readonly){const del=document.createElement('button');del.className='remove-stage';del.textContent='删除';del.setAttribute('aria-label',`删除第${i+1}段`);del.onclick=()=>{stages.splice(i,1);render();emit()};const actions=document.createElement('div');actions.className='stage-actions';const insert=document.createElement('button');insert.className='insert-stage';insert.textContent='插入';insert.setAttribute('aria-label','在第'+(i+1)+'段下方插入一段');insert.onclick=()=>{stages.splice(i+1,0,newStage());render();emit()};actions.append(del,insert);title.append(actions);}
  const track=document.createElement('div');track.className='track';
- const metrics=document.createElement('div');metrics.className='metrics';
+ const metrics=document.createElement('div');metrics.className='metrics';metrics.hidden=readonly&&s.amount==null;
  const type=document.createElement('select');type.dataset.key='kind';type.setAttribute('aria-label',`${stageLabel} 注水量或出液量`);for(const k of ['水','液']){const o=document.createElement('option');o.value=k;o.textContent=k;type.append(o)}type.value=s.kind;metrics.append(type,input('amount','amount',amountText(s),`${stageLabel} ${s.kind==='水'?'注水':'出液'}量`,'—'),document.createTextNode('g'));
  track.append(metrics);
  for(const [key,cls,label] of [['start','start','开始时间'],['pourEnd','join','注水结束时间'],['end','end','本段结束时间']]){track.append(input(`time ${cls}`,key,fmt(s[key]),`${stageLabel} ${label}`,'—:—'));}
@@ -106,7 +106,8 @@ function layout(){if(document.body.classList.contains('vertical-timeline')){vert
   const times=[...track.querySelectorAll('.time')].filter(el=>!readonly||el.value);
   const start=track.querySelector('.time.start'),outside=start.getBoundingClientRect().right<=track.getBoundingClientRect().left;
   // Enough room for times and the amount; only short segments depart from scale.
-  const needed=times.reduce((n,el)=>n+(outside&&el===start?0:el.getBoundingClientRect().width+8),0)+track.querySelector('.metrics').getBoundingClientRect().width+8;
+  const metrics=track.querySelector('.metrics');
+  const needed=times.reduce((n,el)=>n+(outside&&el===start?0:el.getBoundingClientRect().width+8),0)+(metrics.hidden?0:metrics.getBoundingClientRect().width+8);
   return Math.min(1,needed/track.getBoundingClientRect().width);
  });measureTime.remove();
  const positions=durationLayout?durationPositions(stages,minimums):stages.map(()=>({left:0,width:1}));rows.forEach((row,i)=>{const s=stages[i],track=row.querySelector('.track'),complete=[s.start,s.pourEnd,s.end].every(v=>v!=null)&&s.end>s.start;
@@ -138,7 +139,7 @@ function layout(){if(document.body.classList.contains('vertical-timeline')){vert
   const temperatureBounds=row.querySelector('.stage-temperature').getBoundingClientRect();
   const levels=[[[temperatureBounds.left-4,temperatureBounds.right+4]]];
   for(const label of [track.querySelector('.time.start'),track.querySelector('.time.end'),join,metrics]){
-   if(readonly&&label.matches('.time')&&!label.value)continue;
+   if(label.hidden||(readonly&&label.matches('.time')&&!label.value))continue;
    const rect=label.getBoundingClientRect(),interval=[rect.left-4,rect.right+4];let level=label===metrics&&document.body.classList.contains('public-phone')?Math.max(1,levels.length):0;
    if(label===metrics)while(levels[level]?.some(([a,b])=>interval[0]<b&&interval[1]>a))level++;
    (levels[level]??=[]).push(interval);label.style.top=`${10-level*28}px`;

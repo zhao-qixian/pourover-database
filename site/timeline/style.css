@@ -109,7 +109,7 @@ body.readonly.public-phone.vertical-timeline .method-wrap{position:absolute;left
 body.readonly.public-phone.vertical-timeline .method{width:100%;text-align:left;padding:0;line-height:1.65;min-height:26px;font-size:14px}
 body.readonly.public-phone.vertical-timeline .vertical-leader{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
 body.readonly.public-phone.vertical-timeline .vertical-leader path{fill:none;stroke:var(--faint);stroke-width:1}
-body.readonly.public-phone.vertical-timeline [hidden]{display:none!important}
+body.readonly.public-phone.vertical-timeline [hidden],body.readonly .metrics[hidden]{display:none!important}
 
 /* Reclaim the name column in stacked layouts; actions sit below the technique. */
 body.hide-stage-names:not(.vertical-timeline) .stage{grid-template-columns:minmax(0,1fr) 90px;column-gap:16px;row-gap:0}
