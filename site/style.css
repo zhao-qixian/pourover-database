@@ -222,6 +222,9 @@ body[data-page=brews] .brew-data-sections .parameter-section .fields{grid-templa
 .detail-body>.tab-panel{padding-top:0}
 .detail-body>.tab-panel.content-card{padding:var(--card-inset)}
 .stages-card{margin-top:20px}
+.timeline-frame+.stage-recipe{margin-top:20px}
+.stage-recipe label{color:var(--caption)}
+.stage-recipe .text-value{height:auto;min-height:0;overflow:visible;padding:0;border:0;overflow-wrap:anywhere}
 #list-results .item:not(.active){background:var(--card-bg)}
 #list-results .export-menu{margin:12px 0 0}
 #list-results .export-menu .popover-panel{top:auto;bottom:calc(100% + 5px)}

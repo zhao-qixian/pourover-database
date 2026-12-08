@@ -11,7 +11,7 @@ const amountKey=s=>s.kind==='液'?'yield_g':'water_g';
 const amountText=s=>readonly&&s.display?.[amountKey(s)]!=null?s.display[amountKey(s)]:s.amount==null?'':s.calculated?.[amountKey(s)]?oneDecimal(s.amount):String(s.amount);
 const tempText=s=>readonly&&s.display?.temperature_c!=null?s.display.temperature_c:s.temp==null?'':s.calculated?.temperature_c?oneDecimal(s.temp):String(s.temp);
 function ratioValue(s){if(readonly&&s.display?.ratio!=null)return s.display.ratio;return s.amount==null||!(dose>0)?'':`1:${oneDecimal(s.amount,dose)}`;}
-function render(){host.replaceChildren();stages.forEach((s,i)=>{
+function render(){document.querySelector('#add').hidden=readonly||stages.length>0;host.replaceChildren();stages.forEach((s,i)=>{
  const row=document.createElement('div');row.className='stage';row.dataset.index=i;
  const stageLabel=names[i]||`第${i+1}段`;const title=document.createElement('div');title.className='stage-name';const titleText=document.createElement('span');titleText.className='stage-title';titleText.textContent=stageLabel;title.append(titleText);row.append(title);if(!readonly){const del=document.createElement('button');del.className='remove-stage';del.textContent='删除';del.setAttribute('aria-label',`删除第${i+1}段`);del.onclick=()=>{stages.splice(i,1);render();emit()};const actions=document.createElement('div');actions.className='stage-actions';const insert=document.createElement('button');insert.className='insert-stage';insert.textContent='插入';insert.setAttribute('aria-label','在第'+(i+1)+'段下方插入一段');insert.onclick=()=>{stages.splice(i+1,0,newStage());render();emit()};actions.append(del,insert);title.append(actions);}
  const track=document.createElement('div');track.className='track';
