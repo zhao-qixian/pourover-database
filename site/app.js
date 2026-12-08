@@ -408,7 +408,7 @@ function renderDetail(r){
    if(tab===0){
     html+=annotatedBrewSummary(b,display);
     const recipeText=val(b.recipe)||'',hasStages=!!val(b.stages)?.length;
-    if(hasStages||recipeText.trim())html+='<section class="content-card stages-card">'+(hasStages?stages(val(b.stages),val(b.dose_g),r.stage_display):'')+(recipeText.trim()?textField('冲煮方案原文',recipeText,'stage-recipe'):'')+'</section>';
+    if(hasStages||recipeText.trim())html+='<section class="content-card stages-card">'+(hasStages?stages(val(b.stages),val(b.dose_g),r.stage_display):'')+(recipeText.trim()?'<div class="stage-recipe"><div class="text-value">'+esc(recipeText)+'</div></div>':'')+'</section>';
    }
    if(tab===1)html+='<div class="text-fields">'+textField(label('review'),val(b.review),'review-field')+'<div class="personal-flavors">'+textField(label('personal_flavors'),str(val(b.personal_flavors)),'flavor-field')+flavorCards(flavorLinks.brews.get(String(r.id))||[],'个人风味卡')+brewOfficialFlavors(r)+'</div>'+'</div><hr><div class="rating-row"><div class="score"><label>评分</label><span class="value '+(r.score==null?'missing':'')+'">'+(r.score==null?'未评分':r.score.toFixed(1))+'</span></div>'+ratingGuide()+'</div>';
    html+='</div></div><div class="evidence content-card">'+gallery(r.images,'evidence',r.image_labels)+'</div></div><details class="narrow-photo"><summary>视频截图</summary><div class="details-body">'+gallery(r.images,'evidence',r.image_labels)+'</div></details>';
