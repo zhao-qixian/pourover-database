@@ -97,7 +97,7 @@ body.readonly.public-phone.vertical-timeline .track.incomplete .pour{width:2px;h
 body.readonly.public-phone.vertical-timeline .tick{left:-2px;right:auto;width:10px;height:1px;top:0}
 body.readonly.public-phone.vertical-timeline .tick.end{top:100%}
 body.readonly.public-phone.vertical-timeline .tick.join{top:var(--portion);height:1px}
-body.readonly.public-phone.vertical-timeline .stage + .stage .tick.start{left:3px;top:0;width:18px;height:1px;background:var(--faint)}
+body.readonly.public-phone.vertical-timeline .stage + .stage .tick.start{left:3px;top:0;width:26px;height:1px;background:var(--faint)}
 body.readonly.public-phone.vertical-timeline .time{left:0;right:auto;transform:none;width:calc(var(--vertical-axis) - 14px);height:26px;text-align:right;font-size:14px;line-height:24px}
 body.readonly.public-phone.vertical-timeline .metrics{left:0;width:calc(var(--vertical-axis) - 14px);height:26px;justify-content:flex-start;font-size:14px}
 body.readonly.public-phone.vertical-timeline .metrics input{font-size:14px}

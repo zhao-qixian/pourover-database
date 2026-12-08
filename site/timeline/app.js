@@ -57,15 +57,15 @@ function verticalLayout(){
  const measurements=rows.map((row,i)=>{
   const method=row.querySelector('.method');method.style.height='auto';method.style.height=`${method.scrollHeight+2}px`;
   const readingsHeight=(stages[i].temp==null?0:24)+(ratioValue(stages[i])?24:0);
-  return Math.max(166,method.scrollHeight+Math.max(14,readingsHeight+12)+14);
+  return Math.max(144,method.scrollHeight+Math.max(14,readingsHeight+12)+14);
  });
  // Use one time scale for readable ordinary stages. Limit pathological ratios
  // so a one-second stage cannot create a multi-screen blank waiting section.
- const full=Math.max(220,...measurements.map((h,i)=>h/positions[i].width));
+ const full=Math.max(190,...measurements.map((h,i)=>h/positions[i].width));
  const natural=positions.map((p,i)=>Math.max(measurements[i],full*p.width));
  const compact=natural.reduce((a,b)=>a+b,0)>16000;
  rows.forEach((row,i)=>{
-  const s=stages[i],track=row.querySelector('.track'),h=compact?Math.max(measurements[i],220*positions[i].width):natural[i];
+  const s=stages[i],track=row.querySelector('.track'),h=compact?Math.max(measurements[i],190*positions[i].width):natural[i];
   const complete=[s.start,s.pourEnd,s.end].every(Number.isFinite)&&s.end>s.start&&s.pourEnd>=s.start&&s.pourEnd<=s.end;
   const portion=complete?(s.pourEnd-s.start)/(s.end-s.start):1;
   row.style.height=`${h}px`;track.style.setProperty('--portion',`${portion*100}%`);track.classList.toggle('incomplete',!complete);
