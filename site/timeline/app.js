@@ -100,15 +100,31 @@ function verticalLayout(){
 }
 function layout(){if(document.body.classList.contains('vertical-timeline')){verticalLayout();return;}
  const rows=[...host.querySelectorAll('.stage')],measureTime=document.createElement('span');measureTime.className='measure';document.body.append(measureTime);
- const minimums=rows.map(row=>{
+ const minimums=rows.map((row,i)=>{
   const track=row.querySelector('.track');track.style.width='100%';track.style.marginLeft='0%';
   track.querySelectorAll('.time').forEach(el=>{measureTime.style.font=getComputedStyle(el).font;measureTime.style.fontVariantNumeric='tabular-nums';measureTime.textContent=el.value||el.placeholder||'0:00';el.style.width=`${Math.ceil(measureTime.getBoundingClientRect().width)+8}px`;});
   const times=[...track.querySelectorAll('.time')].filter(el=>!readonly||el.value);
   const start=track.querySelector('.time.start'),outside=start.getBoundingClientRect().right<=track.getBoundingClientRect().left;
   // Enough room for times and the amount; only short segments depart from scale.
   const metrics=track.querySelector('.metrics');
-  const needed=times.reduce((n,el)=>n+(outside&&el===start?0:el.getBoundingClientRect().width+8),0)+(metrics.hidden?0:metrics.getBoundingClientRect().width+8);
-  return Math.min(1,needed/track.getBoundingClientRect().width);
+  let needed=times.reduce((n,el)=>n+(outside&&el===start?0:el.getBoundingClientRect().width+8),0)+(metrics.hidden?0:metrics.getBoundingClientRect().width+8);
+  const s=stages[i],full=track.getBoundingClientRect().width;
+  if(!metrics.hidden&&[s.start,s.pourEnd,s.end].every(Number.isFinite)&&s.end>s.start&&s.pourEnd>s.start&&s.pourEnd<=s.end){
+   // The amount is centered over the pour, not over the entire stage.
+   // Reserve both halves of that space, including a stop label shifted left
+   // by a short wait. A sum of label widths alone cannot guarantee this.
+   const portion=(s.pourEnd-s.start)/(s.end-s.start),amount=metrics.getBoundingClientRect().width;
+   const startRight=(!readonly||start.value)?start.getBoundingClientRect().right-track.getBoundingClientRect().left:-8;
+   const join=track.querySelector('.time.join'),end=track.querySelector('.time.end');
+   const endWidth=(!readonly||end.value)?end.getBoundingClientRect().width:0;
+   const stopWidth=(!readonly||join.value)?join.getBoundingClientRect().width:0;
+   const centered=Math.max((amount+2*(startRight+8))/portion,(amount+16)/portion,
+    (amount/2+endWidth+stopWidth+12)/(1-portion/2));
+   // Grow only when it can solve the collision within the existing full width;
+   // otherwise keep the compact stage and retain the upward-label fallback.
+   if(centered<=full)needed=Math.max(needed,centered);
+  }
+  return Math.min(1,needed/full);
  });measureTime.remove();
  const positions=durationLayout?durationPositions(stages,minimums):stages.map(()=>({left:0,width:1}));rows.forEach((row,i)=>{const s=stages[i],track=row.querySelector('.track'),complete=[s.start,s.pourEnd,s.end].every(v=>v!=null)&&s.end>s.start;
  const position=positions[i];track.style.width=`${position.width*100}%`;track.style.marginLeft=`${position.left*100}%`;
