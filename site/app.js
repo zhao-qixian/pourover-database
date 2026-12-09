@@ -388,7 +388,7 @@ function annotatedBrewSummary(b,display){
  if(value('bypass_ratio'))bypass='Bypass '+(b.bypass_ratio.status==='estimated'?'约 ':'')+ratio('bypass_ratio');
  else if(value('bypass_water_g')>0)bypass='Bypass '+mass('bypass_water_g');
  else if(value('bypass')===true&&value('bypass_water_g')==null)bypass='Bypass';
- const footer=join([note('水温',value('temperature_c')==null?'':shown('temperature_c')+'°C'),note('总时长',time(value('duration_seconds')).replace(/\s*:\s*/g,':')),note('',value('cutoff')===true?'截流':''),note('',bypass)],'·');
+ const footer=join([note('水温',value('temperature_c')==null?'':shown('temperature_c')+'°C'),note('总时长',time(value('duration_seconds')).replace(/\s*:\s*/g,':')),note('',value('cutoff')===true?'截流':''),note('冲法',value('method')),note('',bypass)],'·');
  return `<div class="content-card annotated-brew-card"><div class="equipment-summary"><div class="summary-line">${row1}</div><div class="summary-line equipment-line">${row2}</div></div><div class="recipe-summary">${formulas.join('')}<div class="summary-line summary-footer">${footer}</div></div></div>`;
 }
 
@@ -407,8 +407,7 @@ function renderDetail(r){
    html+='<div class="brew-header">'+(r.coffee_deleted?'<p class="caption">豆子已归档，保留当时资料</p>':'<a class="button" href="#/beans/'+r.coffee_id+'">查看这包豆</a>')+tabs(['冲煮数据','风味与复盘'])+'</div><div class="detail-layout"><div class="detail-body">'+panel();
    if(tab===0){
     html+=annotatedBrewSummary(b,display);
-    const recipeText=val(b.recipe)||'',hasStages=!!val(b.stages)?.length;
-    if(hasStages||recipeText.trim())html+='<section class="content-card stages-card">'+(hasStages?stages(val(b.stages),val(b.dose_g),r.stage_display):'')+(recipeText.trim()?'<div class="stage-recipe"><div class="text-value">'+esc(recipeText)+'</div></div>':'')+'</section>';
+    if(val(b.stages)?.length)html+='<section class="content-card stages-card">'+stages(val(b.stages),val(b.dose_g),r.stage_display)+'</section>';
    }
    if(tab===1)html+='<div class="text-fields">'+textField(label('review'),val(b.review),'review-field')+'<div class="personal-flavors">'+textField(label('personal_flavors'),str(val(b.personal_flavors)),'flavor-field')+flavorCards(flavorLinks.brews.get(String(r.id))||[],'个人风味卡')+brewOfficialFlavors(r)+'</div>'+'</div><hr><div class="rating-row"><div class="score"><label>评分</label><span class="value '+(r.score==null?'missing':'')+'">'+(r.score==null?'未评分':r.score.toFixed(1))+'</span></div>'+ratingGuide()+'</div>';
    html+='</div></div><div class="evidence content-card">'+gallery(r.images,'evidence',r.image_labels)+'</div></div><details class="narrow-photo"><summary>视频截图</summary><div class="details-body">'+gallery(r.images,'evidence',r.image_labels)+'</div></details>';
