@@ -227,7 +227,7 @@ function stages(items,dose,displays=[]){
  const data=list.map((s,i)=>{const start=val(s.start_seconds),duration=val(s.pour_seconds),wait=val(s.wait_seconds),stop=val(s.pour_end_seconds)??(start!=null&&duration!=null?start+duration:null),water=val(s.water_g),output=val(s.yield_g);return {uid:String(i),start,pourEnd:stop,end:val(s.end_seconds)??(stop!=null&&wait!=null?stop+wait:(i+1<list.length?val(list[i+1].start_seconds):total)),water_g:water,yield_g:output,kind:output!=null?'液':'水',amount:output??water,temp:val(s.temperature_c),method:val(s.technique)||'',ratio:null,display:displays[i]||{}};});
  for(const key of timelinePayloads.keys())if(!document.getElementById(key))timelinePayloads.delete(key);
  timelinePayloads.set(id,{stages:data,dose,readonly:true,layout:'duration',mobile:timelinePhone.matches,context:id,theme:document.documentElement.dataset.theme});
- return '<iframe class="timeline-frame" id="'+id+'" title="分段冲煮方案" src="./timeline/index.html?v=51ce721476d7d63a" style="width:100%;height:'+Math.max(140,list.length*125)+'px;border:0;display:block"></iframe>';
+ return '<iframe class="timeline-frame" id="'+id+'" title="分段冲煮方案" src="./timeline/index.html?v=1aecfe3ad2feff9b" style="width:100%;height:'+Math.max(140,list.length*125)+'px;border:0;display:block"></iframe>';
 }
 window.addEventListener('message',e=>{if(e.origin!==location.origin)return;const frame=[...document.querySelectorAll('.timeline-frame')].find(f=>f.contentWindow===e.source);if(!frame)return;if(e.data?.type==='timeline:ready'){e.source.postMessage({type:'timeline:data',data:timelinePayloads.get(frame.id)},location.origin);installBrewSwipe(frame.contentDocument,frame);}if(e.data?.type==='timeline:height'&&Number.isFinite(e.data.height))frame.style.height=Math.max(60,Math.min(20000,e.data.height))+'px';});
 new MutationObserver(()=>{document.querySelectorAll('.timeline-frame').forEach(f=>f.contentWindow?.postMessage({type:'timeline:theme',theme:document.documentElement.dataset.theme},location.origin));}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
@@ -388,7 +388,8 @@ function annotatedBrewSummary(b,display){
  if(value('bypass_ratio'))bypass='Bypass '+(b.bypass_ratio.status==='estimated'?'约 ':'')+ratio('bypass_ratio');
  else if(value('bypass_water_g')>0)bypass='Bypass '+mass('bypass_water_g');
  else if(value('bypass')===true&&value('bypass_water_g')==null)bypass='Bypass';
- const footer=join([note('水温',value('temperature_c')==null?'':shown('temperature_c')+'°C'),note('总时长',time(value('duration_seconds')).replace(/\s*:\s*/g,':')),note('',value('cutoff')===true?'截流':''),note('冲法',value('method')),note('',bypass)],'·');
+ let footer=join([note('水温',value('temperature_c')==null?'':shown('temperature_c')+'°C'),note('总时长',time(value('duration_seconds')).replace(/\s*:\s*/g,':')),note('',value('cutoff')===true?'截流':''),note('',bypass)],'·');
+ if(value('method'))footer+='<span class="summary-method">'+(footer?'<span class="summary-separator">·</span>':'')+note('冲法',value('method'))+'</span>';
  return `<div class="content-card annotated-brew-card"><div class="equipment-summary"><div class="summary-line">${row1}</div><div class="summary-line equipment-line">${row2}</div></div><div class="recipe-summary">${formulas.join('')}<div class="summary-line summary-footer">${footer}</div></div></div>`;
 }
 
