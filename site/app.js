@@ -114,8 +114,8 @@ function scheduleReviewLayout(){
 function alignReviewLayout(){
  reviewFrame=0;
  // Measure the natural flex wrap before suppressing a leading separator.
- // Keep a wrapped method on its own line so removing the dot cannot oscillate.
- document.querySelectorAll('.summary-method').forEach(method=>{
+ // Keep a wrapped trailing field on its own line so removing the dot cannot oscillate.
+ document.querySelectorAll('.summary-method,.equipment-water').forEach(method=>{
   delete method.dataset.wrapped;
   const footer=method.parentElement;
   if(method.previousElementSibling&&method.getBoundingClientRect().left<=footer.getBoundingClientRect().left+1)

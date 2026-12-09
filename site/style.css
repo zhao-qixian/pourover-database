@@ -342,8 +342,8 @@ body:is([data-page=brews],[data-page=beans]) #list-results:has(.items)::after{co
 .summary-footer{margin-top:1px}
 .summary-method{display:inline-flex;align-items:flex-end;gap:14px;max-width:100%}
 .summary-method .annotated-value{white-space:normal;overflow-wrap:anywhere}
-.summary-method[data-wrapped="true"]{flex-basis:100%}
-.summary-method[data-wrapped="true"]>.summary-separator{display:none}
+.summary-method[data-wrapped="true"],.equipment-water[data-wrapped="true"]{flex-basis:100%}
+.summary-method[data-wrapped="true"]>.summary-separator,.equipment-water[data-wrapped="true"]>.summary-separator{display:none}
 @media(max-width:640px){.summary-method{gap:10px}}
 .text-fields:has(>.review-field){gap:24px}
 .text-fields>.personal-flavors{position:relative;border-left:1px solid transparent;padding-left:24px}
