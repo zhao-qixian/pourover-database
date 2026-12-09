@@ -99,7 +99,7 @@ function verticalLayout(){
  });
 }
 function layout(){if(document.body.classList.contains('vertical-timeline')){verticalLayout();return;}
- const rows=[...host.querySelectorAll('.stage')],measureTime=document.createElement('span');measureTime.className='measure';document.body.append(measureTime);
+ const rows=[...host.querySelectorAll('.stage')],amountSpace=[],measureTime=document.createElement('span');measureTime.className='measure';document.body.append(measureTime);
  const minimums=rows.map((row,i)=>{
   const track=row.querySelector('.track');track.style.width='100%';track.style.marginLeft='0%';
   track.querySelectorAll('.time').forEach(el=>{measureTime.style.font=getComputedStyle(el).font;measureTime.style.fontVariantNumeric='tabular-nums';measureTime.textContent=el.value||el.placeholder||'0:00';el.style.width=`${Math.ceil(measureTime.getBoundingClientRect().width)+8}px`;});
@@ -110,19 +110,20 @@ function layout(){if(document.body.classList.contains('vertical-timeline')){vert
   let needed=times.reduce((n,el)=>n+(outside&&el===start?0:el.getBoundingClientRect().width+8),0)+(metrics.hidden?0:metrics.getBoundingClientRect().width+8);
   const s=stages[i],full=track.getBoundingClientRect().width;
   if(!metrics.hidden&&[s.start,s.pourEnd,s.end].every(Number.isFinite)&&s.end>s.start&&s.pourEnd>s.start&&s.pourEnd<=s.end){
-   // The amount is centered over the pour, not over the entire stage.
-   // Reserve both halves of that space, including a stop label shifted left
-   // by a short wait. A sum of label widths alone cannot guarantee this.
+   // Preserve the total-duration scale first. A short pour can borrow space
+   // from its wait, without changing any saved endpoint or elapsed time.
    const portion=(s.pourEnd-s.start)/(s.end-s.start),amount=metrics.getBoundingClientRect().width;
    const startRight=(!readonly||start.value)?start.getBoundingClientRect().right-track.getBoundingClientRect().left:-8;
    const join=track.querySelector('.time.join'),end=track.querySelector('.time.end');
    const endWidth=(!readonly||end.value)?end.getBoundingClientRect().width:0;
    const stopWidth=(!readonly||join.value)?join.getBoundingClientRect().width:0;
-   const centered=Math.max((amount+2*(startRight+8))/portion,(amount+16)/portion,
-    (amount/2+endWidth+stopWidth+12)/(1-portion/2));
-   // Grow only when it can solve the collision within the existing full width;
-   // otherwise keep the compact stage and retain the upward-label fallback.
-   if(centered<=full)needed=Math.max(needed,Math.ceil(centered)+2);
+   const minPour=Math.max(amount+2*(startRight+9),amount+18);
+   const rightSpace=amount/2+endWidth+stopWidth+16;
+   amountSpace[i]={minPour,rightSpace};
+   // Grow the whole stage only if even redistributing solid/dashed lengths
+   // cannot fit the labels. Never divide by a very small pouring fraction.
+   const packed=Math.max(minPour+(portion<1?12:0),minPour/2+rightSpace,rightSpace/(1-portion/2));
+   if(packed<=full)needed=Math.max(needed,Math.ceil(packed)+2);
   }
   return Math.min(1,needed/full);
  });measureTime.remove();
@@ -133,10 +134,16 @@ function layout(){if(document.body.classList.contains('vertical-timeline')){vert
  // Readings follow the segment's right endpoint; labels/actions keep their grid column.
  const fullWidth=track.getBoundingClientRect().width/position.width;
  row.querySelector('.ratio-wrap').style.transform=`translateX(${-fullWidth*Math.max(0,1-position.left-position.width)}px)`;
- const portion=complete?(s.pourEnd-s.start)/(s.end-s.start):1;track.classList.toggle('incomplete',!complete);track.style.setProperty('--portion',`${portion*100}%`);
+ let portion=complete?(s.pourEnd-s.start)/(s.end-s.start):1;
+ const space=amountSpace[i],trackWidth=track.getBoundingClientRect().width;
+ if(space&&portion>0&&portion<1){
+  const maxPour=Math.min(trackWidth-12,2*(trackWidth-space.rightSpace));
+  if(space.minPour<=maxPour)portion=Math.max(portion,space.minPour/trackWidth);
+ }
+ track.classList.toggle('incomplete',!complete);track.style.setProperty('--portion',`${portion*100}%`);
  if(durationLayout&&position.width<1&&!complete)join.style.left=`${Math.max(0,track.clientWidth-96)}px`;
  if(durationLayout&&position.width<1&&complete&&document.body.classList.contains('public-phone')){join.style.left=`${portion*100}%`;join.style.transform='translateX(-50%)';}
- const px=track.clientWidth*portion;track.classList.toggle('crowded',complete&&(px<110||track.clientWidth-px<70));
+ const px=trackWidth*portion;track.classList.toggle('crowded',complete&&(px<110||trackWidth-px<70));
  // Shift a cramped pour-stop label left, never onto a higher baseline.
  const start=track.querySelector('.time.start'),end=track.querySelector('.time.end');
  if((!readonly||join.value)&&(!readonly||end.value)){
