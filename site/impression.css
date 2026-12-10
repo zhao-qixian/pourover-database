@@ -69,7 +69,8 @@ body[data-page=impressions]{overflow:hidden}
 .brew-card:hover{outline:none}
 /* Small controls keep their size and keyboard focus ring, without colored borders. */
 button,.button,details,.photo-placeholder,.toolbar input,.toolbar select{border-color:transparent!important}
-:is(button:not(.select-trigger):not(#sidebar-open):not(#sidebar-close):not(#theme-switch):not(#clear-search),.button){
+/* The mobile scrim must keep its viewport-fixed positioning and hit area. */
+:is(button:not(.select-trigger):not(#sidebar-open):not(#sidebar-close):not(#sidebar-backdrop):not(#theme-switch):not(#clear-search),.button){
  --edge-radius:8px;isolation:isolate;position:relative;
 }
 /* Keep action/selection colors paired. Feather the primary fill, not its text. */
