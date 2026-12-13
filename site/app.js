@@ -2,16 +2,15 @@
 let db, manifest, page='brews', selected=0, tab=0;
 const state={brews:{q:'',month:'',bean:'',roaster:'',country:'',process_category:'',sort:'brew_date',desc:'1'},beans:{q:'',sort:'is_finished',desc:'1'},terms:{q:'',kind:''}};
 const $=s=>document.querySelector(s);
-function setTheme(light){
+function setTheme(light,remember=true){
  document.documentElement.dataset.theme=light?'light':'dark';
  $('#theme-switch').setAttribute('aria-checked',String(light));
  $('meta[name="theme-color"]').content=light?'#EFE3D3':'#241919';
- try{localStorage.setItem('pour-over-theme',light?'light':'dark')}catch{}
+ if(remember)try{localStorage.setItem('pour-over-theme',light?'light':'dark')}catch{}
  const frame=document.querySelector('#flavor-frame');
  frame?.contentWindow?.postMessage({type:'public-flavors:theme',theme:light?'light':'dark'},location.origin);
 }
-let savedTheme='light';try{savedTheme=localStorage.getItem('pour-over-theme')||'light'}catch{}
-setTheme(savedTheme==='light');
+setTheme(document.documentElement.dataset.theme==='light',false);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const val=f=>f?.value, coffee=r=>r.coffee||r.result?.coffee||{}, brew=r=>r.result?.brew||{};
 const str=v=>v==null?'':typeof v==='boolean'?(v?'是':'否'):Array.isArray(v)?v.map(x=>typeof x==='object'?Object.values(x).filter(y=>y!=null).join(' · '):x).join('、'):String(v);
@@ -235,7 +234,7 @@ function stages(items,dose,displays=[]){
  const data=list.map((s,i)=>{const start=val(s.start_seconds),duration=val(s.pour_seconds),wait=val(s.wait_seconds),stop=val(s.pour_end_seconds)??(start!=null&&duration!=null?start+duration:null),water=val(s.water_g),output=val(s.yield_g);return {uid:String(i),start,pourEnd:stop,end:val(s.end_seconds)??(stop!=null&&wait!=null?stop+wait:(i+1<list.length?val(list[i+1].start_seconds):total)),water_g:water,yield_g:output,kind:output!=null?'液':'水',amount:output??water,temp:val(s.temperature_c),method:val(s.technique)||'',ratio:null,display:displays[i]||{}};});
  for(const key of timelinePayloads.keys())if(!document.getElementById(key))timelinePayloads.delete(key);
  timelinePayloads.set(id,{stages:data,dose,readonly:true,layout:'duration',mobile:timelinePhone.matches,context:id,theme:document.documentElement.dataset.theme});
- return '<iframe class="timeline-frame" id="'+id+'" title="分段冲煮方案" src="./timeline/index.html?v=7899ceb939032c3f" style="width:100%;height:'+Math.max(140,list.length*125)+'px;border:0;display:block"></iframe>';
+ return '<iframe class="timeline-frame" id="'+id+'" title="分段冲煮方案" src="./timeline/index.html?v=52c016e8187ee174" style="width:100%;height:'+Math.max(140,list.length*125)+'px;border:0;display:block"></iframe>';
 }
 window.addEventListener('message',e=>{if(e.origin!==location.origin)return;const frame=[...document.querySelectorAll('.timeline-frame')].find(f=>f.contentWindow===e.source);if(!frame)return;if(e.data?.type==='timeline:ready'){e.source.postMessage({type:'timeline:data',data:timelinePayloads.get(frame.id)},location.origin);installBrewSwipe(frame.contentDocument,frame);}if(e.data?.type==='timeline:height'&&Number.isFinite(e.data.height))frame.style.height=Math.max(60,Math.min(20000,e.data.height))+'px';});
 new MutationObserver(()=>{document.querySelectorAll('.timeline-frame').forEach(f=>f.contentWindow?.postMessage({type:'timeline:theme',theme:document.documentElement.dataset.theme},location.origin));}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
