@@ -103,20 +103,22 @@ function layout(){if(document.body.classList.contains('vertical-timeline')){vert
  const minimums=rows.map((row,i)=>{
   const track=row.querySelector('.track');track.style.width='100%';track.style.marginLeft='0%';
   track.querySelectorAll('.time').forEach(el=>{measureTime.style.font=getComputedStyle(el).font;measureTime.style.fontVariantNumeric='tabular-nums';measureTime.textContent=el.value||el.placeholder||'0:00';el.style.width=`${Math.ceil(measureTime.getBoundingClientRect().width)+8}px`;});
-  const times=[...track.querySelectorAll('.time')].filter(el=>!readonly||el.value);
+  const s=stages[i],join=track.querySelector('.time.join');
+  join.hidden=readonly&&s.pourEnd!=null&&s.pourEnd===s.end;
+  const times=[...track.querySelectorAll('.time')].filter(el=>!el.hidden&&(!readonly||el.value));
   const start=track.querySelector('.time.start'),outside=start.getBoundingClientRect().right<=track.getBoundingClientRect().left;
   // Enough room for times and the amount; only short segments depart from scale.
   const metrics=track.querySelector('.metrics');
   let needed=times.reduce((n,el)=>n+(outside&&el===start?0:el.getBoundingClientRect().width+8),0)+(metrics.hidden?0:metrics.getBoundingClientRect().width+8);
-  const s=stages[i],full=track.getBoundingClientRect().width;
+  const full=track.getBoundingClientRect().width;
   if(!metrics.hidden&&[s.start,s.pourEnd,s.end].every(Number.isFinite)&&s.end>s.start&&s.pourEnd>s.start&&s.pourEnd<=s.end){
    // Preserve the total-duration scale first. A short pour can borrow space
    // from its wait, without changing any saved endpoint or elapsed time.
    const portion=(s.pourEnd-s.start)/(s.end-s.start),amount=metrics.getBoundingClientRect().width;
    const startRight=(!readonly||start.value)?start.getBoundingClientRect().right-track.getBoundingClientRect().left:-8;
-   const join=track.querySelector('.time.join'),end=track.querySelector('.time.end');
+   const end=track.querySelector('.time.end');
    const endWidth=(!readonly||end.value)?end.getBoundingClientRect().width:0;
-   const stopWidth=(!readonly||join.value)?join.getBoundingClientRect().width:0;
+   const stopWidth=!join.hidden&&(!readonly||join.value)?join.getBoundingClientRect().width:0;
    const minPour=Math.max(amount+2*(startRight+9),amount+18);
    const rightSpace=amount/2+endWidth+stopWidth+16;
    amountSpace[i]={minPour,rightSpace};
@@ -146,7 +148,7 @@ function layout(){if(document.body.classList.contains('vertical-timeline')){vert
  const px=trackWidth*portion;track.classList.toggle('crowded',complete&&(px<110||trackWidth-px<70));
  // Shift a cramped pour-stop label left, never onto a higher baseline.
  const start=track.querySelector('.time.start'),end=track.querySelector('.time.end');
- if((!readonly||join.value)&&(!readonly||end.value)){
+ if(!join.hidden&&(!readonly||join.value)&&(!readonly||end.value)){
   const base=track.getBoundingClientRect().left,j=join.getBoundingClientRect(),e=end.getBoundingClientRect(),a=start.getBoundingClientRect();
   const left=Math.max((!readonly||start.value)?a.right-base+8:0,Math.min(j.left-base,e.left-base-j.width-8));
   join.style.left=`${left}px`;join.style.transform='none';
