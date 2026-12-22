@@ -74,7 +74,7 @@
  .viewer-legend span:not(.legend-hint){display:inline-flex;align-items:center;white-space:nowrap}
 }
 @media(max-width:370px){
- .viewer-controls:has(.taste-scale){grid-template-columns:minmax(0,1fr) clamp(120px,100% - 150px,150px);column-gap:5px}
+ .viewer-controls:has(.taste-scale){grid-template-columns:minmax(0,1fr) clamp(110px,100% - 150px,150px);column-gap:5px}
  .scale-labels button{font-size:min(13px,9.6cqi)}
  .viewer-legend{font-size:11px;column-gap:6px}
  .viewer-legend i{margin-right:3px}
