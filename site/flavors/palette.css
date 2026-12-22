@@ -38,13 +38,47 @@
 
 .layout{align-items:start}.add-layout .palette-wrap{max-width:480px}.add-layout #new-prompt{min-height:0;resize:vertical;line-height:1.5}.add-layout #new-ref-summary{display:block;margin-top:6px}.add-layout #new-hex{width:100%}
 
-.viewer-wheel-panel .palette-wrap canvas{width:108.695652%;height:108.695652%;left:-4.347826%;top:-4.347826%}
+/* Only the SVG receives wheel gestures. The transparent canvas edge extends over the controls. */
+.viewer-wheel-panel .palette-wrap canvas{width:108.695652%;height:108.695652%;left:-4.347826%;top:-4.347826%;pointer-events:none}
 .viewer-wheel-panel .hint{margin:4px 0 8px}
-.viewer-sliders{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:18px;margin-top:8px}
+.viewer-controls{--scale-track-height:22px;display:grid;grid-template-columns:minmax(0,1fr);gap:5px 18px;align-items:center;margin-top:8px}
+.viewer-sliders{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:18px}
 .viewer-sliders>div{min-width:0}
 .viewer-sliders label{display:flex;justify-content:space-between;gap:6px;font-size:13px;color:var(--muted)}
 .viewer-sliders input[type=range]{display:block;width:100%;margin:4px 0}
-.viewer-legend{font-size:12px;gap:12px;flex-wrap:wrap;margin-top:5px}
+.taste-scale{container-type:inline-size;--knob:#382524}
+[data-theme=light] .taste-scale{--knob:var(--amber)}
+.scale-labels{display:grid;grid-template-columns:repeat(3,1fr)}
+.scale-labels button{padding:0;border:0;color:var(--muted);background:none;font-size:13px;line-height:1.55}
+.scale-labels button[aria-pressed=true],.scale-labels button:hover{color:var(--text)}
+.scale-labels button[aria-pressed=true]{font-weight:700}
+.taste-scale input[type=range]{
+ appearance:none;display:block;cursor:pointer;touch-action:pan-y;height:var(--scale-track-height);margin:1px 0;
+ border:0;border-radius:999px;box-shadow:inset 0 0 0 1px #38252420;
+ padding:0 3px;
+ background:radial-gradient(circle,#925a4266 2px,transparent 2.5px) 0 50% / calc(100% / 3) 100% repeat-x #f5e6d5;
+ background-origin:border-box;
+}
+.taste-scale input::-webkit-slider-thumb{appearance:none;width:calc(100cqi / 3 - 6px);height:16px;border-radius:999px;background:var(--knob);box-shadow:0 1px 3px #38252430}
+.taste-scale input::-moz-range-thumb{width:calc(100cqi / 3 - 6px);height:16px;border:0;border-radius:999px;background:var(--knob);box-shadow:0 1px 3px #38252430}
+.viewer-controls:has(.taste-scale){grid-template-columns:minmax(0,1fr) clamp(156px,22%,186px)}
+.viewer-legend{grid-column:1/-1;font-size:12px;gap:12px;flex-wrap:wrap;margin:0}
+@media(max-width:800px){
+ .viewer-controls:has(.taste-scale){grid-template-columns:minmax(0,1fr) clamp(132px,48%,186px);column-gap:8px}
+ .viewer-sliders{grid-column:1/-1}
+ .viewer-legend{grid-column:1;grid-row:2;min-height:45px;align-items:center;gap:2px 10px}
+ .viewer-legend .legend-hint{display:none}
+ /* Align the legend with the range input independently of the labels above it. */
+ .taste-scale{grid-column:2;grid-row:2;min-height:45px;display:flex;flex-direction:column;justify-content:flex-end}
+ .taste-scale + .viewer-legend{align-self:end;min-height:var(--scale-track-height);margin-block:1px;align-content:center}
+ .viewer-legend span:not(.legend-hint){display:inline-flex;align-items:center;white-space:nowrap}
+}
+@media(max-width:370px){
+ .viewer-controls:has(.taste-scale){grid-template-columns:minmax(0,1fr) clamp(120px,100% - 150px,150px);column-gap:5px}
+ .scale-labels button{font-size:min(13px,9.6cqi)}
+ .viewer-legend{font-size:11px;column-gap:6px}
+ .viewer-legend i{margin-right:3px}
+}
 .marker-shadow{fill:#000;stroke:#000;stroke-width:1;filter:url(#marker-shadow-filter);pointer-events:none}
 .marker.tasted-marker{fill-opacity:.72;stroke-opacity:.8}
 .marker.tasted-marker:hover{fill-opacity:.85;stroke-opacity:.9}

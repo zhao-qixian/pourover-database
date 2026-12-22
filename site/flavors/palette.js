@@ -5,10 +5,15 @@
  const publicEmbed=window.PUBLIC_FLAVOR_EMBED===true;
  const publicMessage=message=>{if(publicEmbed&&embedded)window.parent.postMessage(message,location.origin);};
  const app=document.querySelector('#app');
- const state={mode:'view',tasted:false,query:'',scope:'all',showPending:!embedded?false:true,radius:19,region:null,showSca:false,viewBrightness:1,newPick:{h:35,s:.55,v:.85},refQuery:'',newName:'',newPrompt:'',newRefs:[],newIndex:0,newDraftId:null,pendingAdd:null,lastFocus:null,
+ const state={mode:'view',tasted:false,scale:0,query:'',scope:'all',showPending:!embedded?false:true,radius:19,region:null,showSca:false,viewBrightness:1,newPick:{h:35,s:.55,v:.85},refQuery:'',newName:'',newPrompt:'',newRefs:[],newIndex:0,newDraftId:null,pendingAdd:null,lastFocus:null,
   selected:null,recordKind:'beans',pairQuery:'',pairStatus:'pending',pairScope:'used',pairId:null,pick:null,message:'',invalidHex:false,nameDrafts:{},promptDrafts:{},promptWeights:{},promptExpanded:{},initialExpanded:{},promptLatest:{},pendingGeneration:null,pendingMerge:null,mergeTargets:{},mergeQueries:{},mergeDirections:{}};
  let tasteCounts=new Map();
  const markerRadius=4.5;
+ const scales=[
+  {name:'平方根',factor:Math.sqrt},
+  {name:'立方根',factor:Math.cbrt},
+  {name:'对数',factor:n=>Math.log2(1+n)}
+ ];
  let picker, pickerModule;
  let data, canvasCache=new Map(), sending=false, lastPayload=null, lastHeight=null;
  const $=s=>app.querySelector(s);
@@ -63,8 +68,8 @@
  // Reserve identical text geometry in both views, even when their hints wrap differently.
  const viewCopy=(all,tasted)=>`<span class="view-mode-copy"><span aria-hidden="${tasting()}">${escape(all)}</span><span aria-hidden="${!tasting()}">${escape(tasted)}</span></span>`;
  const tasteCount=f=>tasteCounts.get(f.id)||0;
- // One bag matches an ordinary point; cube-root growth keeps frequent flavors compact.
- const bubbleRadius=f=>markerRadius*Math.cbrt(Math.max(1,tasteCount(f)));
+ // All three scales keep a single bag the size of an ordinary marker.
+ const bubbleRadius=f=>markerRadius*scales[state.scale].factor(Math.max(1,tasteCount(f)));
  const near=(f,p)=>{const hex=displayed(f);if(!hex)return false;const q=point(hex);return Math.hypot(p.x-q.x,p.y-q.y)<=state.radius+(tasting()?bubbleRadius(f):0);};
  const used=f=>f.beanIds.length||f.brewIds.length;
  function send(event){if(!embedded||data.readonly)return;const value={...event,eventId:crypto.randomUUID()};window.parent.postMessage({isStreamlitMessage:true,type:'streamlit:setComponentValue',value,dataType:'json'},'*');return value.eventId;}
@@ -86,7 +91,7 @@
  function header(){const approved=data.flavors.filter(f=>f.status==='approved').length,uncolored=data.flavors.filter(f=>f.status==='uncolored').length,sca=data.flavors.filter(f=>reviewStatus(f)==='sca_pending').length;
   return `${!embedded?'<header class="standalone-brand"><div class="eyebrow">POUR OVER DATABASE</div><h2>风味色盘 · 只读预览</h2></header>':''}<div class="top"><div class="tabs"><button class="tab ${state.mode==='view'&&!state.tasted?'active':''}" data-mode="view">风味色盘</button><button class="tab ${tasting()?'active':''}" id="tasted-view">喝到过的风味</button>${!data.readonly?`<button class="tab ${state.mode==='pair'?'active':''}" data-mode="pair">配色确认</button><button class="tab ${state.mode==='add'?'active':''}" data-mode="add">添加风味</button>`:''}</div><div class="stats"><span><strong>${data.flavors.length}</strong>风味词</span><span><strong>${approved}</strong>已配色</span><span><strong>${uncolored}</strong>不配色</span><span><strong>${data.flavors.length-approved-uncolored-sca}</strong>待确认</span><span><strong>${sca}</strong>SCA待确认</span></div></div>`;
  }
- function viewer(){return `<div class="toolbar"><input class="search" id="query" type="search" placeholder="搜索风味、中英文名或分类…" aria-label="搜索风味" value="${escape(state.query)}"><select id="scope" aria-label="风味范围"><option value="all">全部风味</option><option value="used">我的记录中出现</option><option value="approved">已配色</option><option value="uncolored">不配色</option><option value="pending">待确认</option><option value="sca_pending">SCA待确认</option></select>${(!data.readonly||data.previewCandidates)?`<label><input id="pending" type="checkbox" ${state.showPending?'checked':''}>候选预览</label><label><input id="sca-pending" type="checkbox" ${state.showSca?'checked':''}>显示SCA待确认风味</label>`:''}<span class="note">${viewCopy('位置忽略明暗 · 色点保留真实颜色','大小表示包豆数 · 半透明显示')}</span></div><div class="layout"><section class="panel viewer-wheel-panel"><div class="panel-head"><h2>${tasting()?'喝到过的风味':'用颜色寻找风味'}</h2><button class="view-clear" id="clear">清除区域选择</button></div><p class="hint">${viewCopy('悬停查看附近风味，点击选中；色点保留真实颜色。','圆越大，喝到该风味的豆子包数越多；半透明圆可重叠，点击区域后从右侧列表逐项查看。')}</p>${paletteMarkup()}<div class="viewer-sliders"><div><label for="view-brightness">明度（HSV V）<span id="view-brightness-value">${(state.viewBrightness*100).toFixed(1)}%</span></label><input id="view-brightness" type="range" min="0" max="100" step="0.1" value="${state.viewBrightness*100}"></div><div><label for="radius-control">选取半径<span id="radius-value">${state.radius}</span></label><input id="radius-control" type="range" min="8" max="42" value="${state.radius}" aria-label="选取半径"></div></div><div class="legend viewer-legend"><span><i></i>已确认</span>${(!data.readonly||data.previewCandidates)?'<span title="虚线仅为候选预览，须逐项确认后才保存。"><i class="dashed"></i>候选色 · 待确认</span>':''}<span title="相同色相和饱和度的深浅色可能重叠；点击附近区域可一起选中。灰阶集中在中心，不配色的词条保留在列表中。">位置忽略明暗 · 可选中附近多个风味</span></div></section><section class="panel"><div class="panel-head"><h2 id="list-title">风味列表</h2><span id="list-count" class="badge"></span></div><div class="list" id="flavor-list"></div><div id="detail"></div></section></div>`;}
+ function viewer(){return `<div class="toolbar"><input class="search" id="query" type="search" placeholder="搜索风味、中英文名或分类…" aria-label="搜索风味" value="${escape(state.query)}"><select id="scope" aria-label="风味范围"><option value="all">全部风味</option><option value="used">我的记录中出现</option><option value="approved">已配色</option><option value="uncolored">不配色</option><option value="pending">待确认</option><option value="sca_pending">SCA待确认</option></select>${(!data.readonly||data.previewCandidates)?`<label><input id="pending" type="checkbox" ${state.showPending?'checked':''}>候选预览</label><label><input id="sca-pending" type="checkbox" ${state.showSca?'checked':''}>显示SCA待确认风味</label>`:''}<span class="note">${viewCopy('位置忽略明暗 · 色点保留真实颜色','大小表示包豆数 · 半透明显示')}</span></div><div class="layout"><section class="panel viewer-wheel-panel"><div class="panel-head"><h2>${tasting()?'喝到过的风味':'用颜色寻找风味'}</h2><button class="view-clear" id="clear">清除区域选择</button></div><p class="hint">${viewCopy('悬停查看附近风味，点击选中；色点保留真实颜色。','圆越大，喝到该风味的豆子包数越多；半透明圆可重叠，点击区域后从右侧列表逐项查看。')}</p>${paletteMarkup()}<div class="viewer-controls"><div class="viewer-sliders"><div><label for="view-brightness">明度（HSV V）<span id="view-brightness-value">${(state.viewBrightness*100).toFixed(1)}%</span></label><input id="view-brightness" type="range" min="0" max="100" step="0.1" value="${state.viewBrightness*100}"></div><div><label for="radius-control">选取半径<span id="radius-value">${state.radius}</span></label><input id="radius-control" type="range" min="8" max="42" value="${state.radius}" aria-label="选取半径"></div></div><div class="legend viewer-legend"><span><i></i>已确认</span>${(!data.readonly||data.previewCandidates)?'<span title="虚线仅为候选预览，须逐项确认后才保存。"><i class="dashed"></i>候选色 · 待确认</span>':''}<span class="legend-hint" title="相同色相和饱和度的深浅色可能重叠；点击附近区域可一起选中。灰阶集中在中心，不配色的词条保留在列表中。">位置忽略明暗 · 可选中附近多个风味</span></div></div></section><section class="panel"><div class="panel-head"><h2 id="list-title">风味列表</h2><span id="list-count" class="badge"></span></div><div class="list" id="flavor-list"></div><div id="detail"></div></section></div>`;}
  function pairEditor(){return `<div class="toolbar"><p class="hint">每一项配色都由你确认。也可以明确选择「不配色」，原始风味描述不变。</p></div><div class="pair-layout"><section class="panel pair-list-panel"><label class="search-label" for="pair-query">查找待处理风味</label><input id="pair-query" type="search" placeholder="搜索风味…" value="${escape(state.pairQuery)}"><div class="toolbar"><select id="pair-status" aria-label="配色状态"><option value="pending">待确认</option><option value="sca_pending">SCA待确认</option><option value="approved">已配色</option><option value="uncolored">不配色</option><option value="all">全部状态</option></select><select id="pair-scope" aria-label="配色词条来源"><option value="used">我的风味</option><option value="all">全部（含 SCA 参考）</option></select></div><div class="list pair-list" id="pair-list"></div></section><section class="panel"><div class="panel-head"><h2>选择颜色</h2><span class="badge">仅预览，确认后保存</span></div><p class="hint">点击色盘选色，再调整明度；也可直接输入 HEX。</p>${paletteMarkup(true)}<label class="slider-label" for="brightness">明度（HSV V）<span id="brightness-value"></span></label><input type="range" id="brightness" min="0" max="100" step="0.1" aria-label="颜色明度"><div class="hex-row"><input id="native-color" type="color" aria-label="系统取色器"><input id="hex" type="text" maxlength="7" aria-label="HEX 色号" placeholder="#RRGGBB"></div><div id="pair-controls"></div><p class="scope-note">色盘标记仍展示其他词条的真实颜色，位置不随明度变化。</p></section><section class="panel" id="pair-detail"></section></div>`;}
  function referenceSummary(){return '已选：'+(state.newRefs.map(id=>data.flavors.find(f=>f.id===id)?.name).filter(Boolean).join('、')||'无');}
  function updateAddPicker(fromPhoto=false){
@@ -164,7 +169,31 @@
   if(state.mode==='view')bindViewer();else if(state.mode==='add')bindAdd();else bindPair();
   drawPalette();bindPalette();height();requestAnimationFrame(fitViewer);
  }
+ function bindScale(){
+  const controls=$('.viewer-controls');
+  const scale=document.createElement('div');
+  scale.className='taste-scale';
+  scale.innerHTML=`<div class="scale-labels">${scales.map(({name},i)=>`<button type="button" data-scale="${i}">${name}</button>`).join('')}</div>
+    <input id="taste-scale" type="range" min="0" max="2" step="1" value="${state.scale}" aria-label="风味圆点缩放方式">`;
+  controls.insertBefore(scale,$('.viewer-legend'));
+  const input=scale.querySelector('input'),labels=scale.querySelectorAll('button');
+  function sync(){
+   input.setAttribute('aria-valuetext',scales[state.scale].name);
+   labels.forEach((label,i)=>label.setAttribute('aria-pressed',String(i===state.scale)));
+  }
+  function choose(index){
+   if(index===state.scale)return;
+   input.value=state.scale=index;
+   sync();
+   if(state.region)updateView();
+   drawMarkers();
+  }
+  input.oninput=()=>choose(input.valueAsNumber);
+  labels.forEach((label,i)=>label.onclick=()=>choose(i));
+  sync();
+ }
  function bindViewer(){ $('#scope').value=state.scope;
+  if(tasting())bindScale();
   $('#view-brightness').oninput=e=>{state.viewBrightness=Number(e.target.value)/100;$('#view-brightness-value').textContent=(state.viewBrightness*100).toFixed(1)+'%';drawPalette();};
   $('#query').oninput=e=>{state.query=e.target.value;state.region=null;updateView();drawMarkers();};
   $('#scope').onchange=e=>{state.scope=e.target.value;if(state.scope==='sca_pending'){state.showSca=true;if($('#sca-pending'))$('#sca-pending').checked=true;}state.region=null;updateView();drawMarkers();};
