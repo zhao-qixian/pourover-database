@@ -98,6 +98,67 @@ function verticalLayout(){
   wrap.style.top=`${Math.max(readingsHeight?readingsHeight+12:14,Math.min(h-mh-14,h*portion/2-mh/2))}px`;
  });
 }
+// The public renderer measures every track (including its label clearance).
+// Draw those same normalized positions on the folio, with the readings above
+// and the times below. The original continuous phone view remains available.
+function drawStageLabels(rows){
+ let ledger=document.querySelector('.pour-ledger');
+ if(!ledger){
+  ledger=document.createElement('div');
+  ledger.className='pour-ledger';
+  ledger.setAttribute('role','list');
+  host.after(ledger);
+ }
+ const tag=(name,cls,content)=>{
+  const el=document.createElement(name);
+  el.className=cls;
+  if(content!=null)el.textContent=content;
+  return el;
+ };
+ const frag=document.createDocumentFragment();
+ rows.forEach((row,i)=>{
+  const track=row.querySelector('.track'),s=stages[i];
+  const line=tag('div','pour-line');
+  line.setAttribute('role','listitem');
+  line.append(tag('span','stage-num',String(i+1).padStart(2,'0')));
+  const space=tag('div','stage-space'),box=tag('div','stage-body');
+  box.style.width=track.style.width;
+  box.style.marginLeft=track.style.marginLeft;
+  const data=tag('div','stage-values'),measures=[];
+  if(s.amount!=null)data.append(tag('b','mass',s.kind+' '+amountText(s)+'g'));
+  if(s.method)data.append(tag('span','technique',s.method));
+  if(s.temp!=null)measures.push(String(tempText(s)).replace(/\.0+$/,'')+'℃');
+  const ratio=ratioValue(s);
+  if(ratio)measures.push(ratio);
+  if(measures.length)data.append(tag('span','readings',measures.join(' · ')));
+  const stroke=tag('div','stroke'+(track.classList.contains('incomplete')?' incomplete':''));
+  stroke.append(tag('i',''));
+  const times=tag('div','pour-times');
+  const elapsed=(name,n)=>{
+   if(n==null)return;
+   const t=tag('time',name,fmt(n));
+   t.setAttribute('aria-label',({start:'开始',middle:'注水结束',end:'结束'})[name]+' '+fmt(n));
+   times.append(t);
+  };
+  elapsed('start',s.start);
+  if(s.pourEnd!==s.end)elapsed('middle',s.pourEnd);
+  elapsed('end',s.end);
+  // The legacy track fits the mass readout inside the stroke, but here it sits above it.
+  const timed=[s.start,s.pourEnd,s.end].every(Number.isFinite)&&s.end>s.start&&s.pourEnd>=s.start&&s.pourEnd<=s.end;
+  box.style.setProperty('--run',timed?((s.pourEnd-s.start)/(s.end-s.start)*100)+'%':track.style.getPropertyValue('--portion'));
+  box.append(data,stroke,times);space.append(box);line.append(space);frag.append(line);
+ });
+ ledger.replaceChildren(frag);
+ // Keep the label tied to the solid stroke even on very short pours or waits.
+ const collisions=[];
+ for(const middle of ledger.querySelectorAll('.middle')){
+  const t=middle.parentElement,first=t.querySelector('.start'),last=t.querySelector('.end');
+  const r=middle.getBoundingClientRect();
+  if((first&&first.getBoundingClientRect().right+5>r.left)||(last&&last.getBoundingClientRect().left-5<r.right))collisions.push(t);
+ }
+ collisions.forEach(line=>line.classList.add('two-levels'));
+}
+
 function layout(){if(document.body.classList.contains('vertical-timeline')){verticalLayout();return;}
  const rows=[...host.querySelectorAll('.stage')],amountSpace=[],measureTime=document.createElement('span');measureTime.className='measure';document.body.append(measureTime);
  const minimums=rows.map((row,i)=>{
@@ -173,7 +234,7 @@ function layout(){if(document.body.classList.contains('vertical-timeline')){vert
   else row.style.paddingTop=`${10+(levels.length-1)*28}px`;
  }
  const method=row.querySelector('.method');const measure=document.createElement('span');measure.className='measure';measure.style.font=getComputedStyle(method).font;measure.textContent=method.value;document.body.append(measure);method.classList.toggle('long',measure.getBoundingClientRect().width+14>px);measure.remove();method.style.height='auto';method.style.height=`${method.scrollHeight+2}px`;
- });}
+ });if(readonly)drawStageLabels(rows);}
 function commit(el){const row=el.closest('.stage');if(!row)return;const i=+row.dataset.index,s=stages[i],key=el.dataset.key;let value;
  try{if((key==='amount'&&el.value===amountText(s))||(key==='temp'&&el.value===tempText(s))||(key==='ratio'&&el.value===ratioValue(s)))return;
  if(['start','pourEnd','end'].includes(key)){value=parseTime(el.value);const next={...s,[key]:value};for(const [a,b] of [['start','pourEnd'],['pourEnd','end'],['start','end']])if(next[a]!=null&&next[b]!=null&&next[a]>next[b])throw Error('时间顺序应为：开始 ≤ 注水结束 ≤ 本段结束。');if(next.start!=null&&next.end!=null&&next.start===next.end)throw Error('本段结束时间需要晚于开始时间。');}

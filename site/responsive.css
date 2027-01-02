@@ -1,0 +1,69 @@
+@media(min-height:855px){
+ #album{--sheets:6;--peek:min(7.45dvh,90px)}
+}
+@media(min-height:1020px){
+ #album{--sheets:7;--peek:min(7.2dvh,92px)}
+}
+@media(max-height:700px){
+ #album{--sheets:4;--peek:8.4dvh}
+}
+@media(max-width:1080px){
+ body.edition:not([data-page=impressions]){--track:88vw;--crease:4.4vw}
+}
+@media(max-width:1000px){
+ body.edition:not([data-page=impressions]){--edge:3.5vw;--track:91vw;--bar:65px;--foot:72px}
+ #counter{font-size:12.22px;gap:6px}
+ #counter b{font-size:21.62px}
+ #footline .winds{gap:6px}
+ #topline .tools{gap:18px}
+ #chapters nav{gap:24px}
+ #chapters nav a{font-size:15.04px}
+}
+@media(max-width:670px){
+ body.edition:not([data-page=impressions]){--edge:4.7vw;--track:91.5vw;--crease:5.3vw;--foot:calc(65px + env(safe-area-inset-bottom))}
+ #topline .wordmark{width:clamp(146px,47vw,225px)}
+ #topline .tools{gap:13px}
+ #topline .tools :is(button,a){width:33px;padding:0;justify-content:center}
+ #topline #theme-switch{width:36px;margin-right:-5px}
+ #topline .tools a span,#topline #find span{display:none}
+ #topline .tools :is(button,a) svg{width:22px;height:22px}
+ #topline #find i{right:0}
+ #chapters nav{gap:clamp(16px,5vw,35px)}
+ #chapters nav a{font-size:15.04px;letter-spacing:.045em}
+ #footline .winds:not([hidden]){display:contents}
+ #footline .winds button{position:absolute!important;top:50%;transform:translateY(-50%);width:42px}
+ #footline .winds svg{width:27px;height:26px;stroke-width:1.7}
+ #previous{left:2.3vw}#following{right:2.3vw}
+ #counter{display:none}
+ #album{--sheets:5;--peek:clamp(60px,8.8dvh,80px);--room:calc(100dvh - var(--bar) - var(--foot) - 4dvh);--radius:20px}
+ #finder #jumps{gap:2px 16px;margin-bottom:8px}
+ #finder #jumps time{display:none}
+}
+@media(max-width:670px) and (max-height:740px){
+ #album{--sheets:4;--peek:max(53px,8.9dvh)}
+}
+@media(max-height:600px){
+ body.edition:not([data-page=impressions]){--bar:48px;--foot:50px}
+ #topline .wordmark{width:152px;height:40px}
+ #topline .tools :is(button,a){min-height:34px}
+ #topline .tools :is(button,a) svg{width:19px}
+ #footline .winds svg{width:27px}
+ #chapters nav a{font-size:14.1px;min-height:36px}
+ #album{--sheets:4;--peek:clamp(44px,9.5dvh,56px);--room:calc(100dvh - var(--bar) - var(--foot) - 9px)}
+}
+@media(max-height:510px) and (orientation:landscape){
+ #album{--sheets:4;--peek:36px;--radius:13px}
+ body.edition:not([data-page=impressions]){--bar:42px;--foot:45px;--track:min(93vw,930px)}
+}
+@media(max-width:370px){
+ #chapters nav{gap:13px}
+ #topline .tools{gap:6px}
+ #topline .wordmark{width:145px}
+ #topline #return{width:30px}
+}
+/* Scroll the flavor spread inside the fixed chrome, including on short devices. */
+body.edition[data-view=palette]{overflow:hidden}
+body.edition[data-view=palette] #main{position:fixed;inset:var(--bar) 0 var(--foot);overflow:auto;max-width:1500px;padding:0 4.7vw;margin:auto;scrollbar-width:thin}
+body.edition[data-view=palette] #main #flavor-workspace{display:block}
+body.edition[data-view=palette] #main #flavor-frame{display:block;min-height:calc(100dvh - var(--bar) - var(--foot))}
+@media(max-width:850px){body.edition[data-view=palette] #main{padding-inline:10px}}

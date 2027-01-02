@@ -1,0 +1,146 @@
+/* The index retains the public application's controls and list semantics. */
+#shade{position:fixed;inset:0;z-index:61;background:#0f0e0bd1;backdrop-filter:blur(9px)}
+#finder{position:fixed;z-index:62;inset:0 0 0 auto;width:min(625px,100vw);display:flex;flex-direction:column;overflow:hidden;background:var(--bg);text-shadow:none;border-left:1px solid var(--border);padding-inline:clamp(18px,3.25vw,54px);animation:draw-in .3s ease-out}
+@keyframes draw-in{from{transform:translateX(35px);opacity:.45}}
+#finder header,#finder footer{display:flex;align-items:center;flex:none;justify-content:space-between;gap:16px}
+#finder header{height:var(--bar)}
+#finder h2{margin:0;font:650 24.44px/1.2 var(--heading)}
+#finder #dismiss{width:44px;height:44px;justify-content:flex-end}
+#finder #dismiss svg{width:28px;height:28px}
+#finder .catalog{display:flex;flex-direction:column;min-height:0;flex:1;overflow-y:auto;scrollbar-width:thin}
+#finder #filters,#finder #list,#finder #list-controls,#finder #list-results{box-shadow:none;margin:0;padding:0;width:100%;min-width:0;max-width:none;position:relative;top:auto;border:none}
+#finder #filters{flex:none;z-index:6}
+#finder .filters,#finder #list-controls:not(:empty){display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center}
+#finder #list-controls:not(:empty){margin-top:8px;z-index:4}
+#finder .filters .search-controls,#finder #list-controls .search-row{grid-column:1/-1}
+#finder #list-controls .sort{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px;margin:0;grid-column:1/-1}
+#finder .search-row label{display:none}
+#finder #list-controls .search-row{display:block}
+#finder .search-controls,#finder .bean-picker,#finder .select-control,#finder input,#finder .select-trigger,#finder [data-popover]{width:100%;margin:0;min-width:0}
+#finder #list-controls .bean-picker{position:absolute;right:0;top:-48px;width:calc(50% - 4px)}
+#finder #list-controls:has(.bean-picker){z-index:7}
+#finder :is(input,.select-trigger,[data-popover],#reset-filters,.mobile-filter-menu>summary){height:40px;border:1px solid var(--border);border-radius:5px;background:var(--panel);padding-inline:11px;font-size:13.16px;color:var(--text)}
+#finder .search-controls input{padding-right:42px}
+#finder #reset-filters{color:var(--accent);margin:0}
+#finder .filters{margin-bottom:0;padding:0}
+#finder #list{flex:1;min-height:180px;display:flex;flex-direction:column;gap:0}
+#finder #list-results{display:flex;flex-direction:column;flex:1;min-height:0;z-index:1}
+#finder #list-results .count{display:block;margin:12px 0 6px;color:var(--muted);font:13.16px var(--body)}
+#finder #list-results .items{display:block;flex:1;height:auto;max-height:none;min-height:0;overflow:auto;scrollbar-width:thin;padding:0 6px 0 0;overscroll-behavior:contain;border-top:1px solid var(--border)}
+#finder #list-results:after,#finder #list-results .item:after{display:none!important}
+#finder #list-results .item{display:block;background:transparent!important;border:0;border-bottom:1px solid var(--border);color:var(--text);border-radius:0;padding:15px 11px;margin:0;width:100%;height:auto}
+#finder #list-results .item.active{background:var(--selected)!important;box-shadow:inset 3px 0 var(--accent)!important}
+#finder #list-results .item.active p{color:var(--text)!important}
+#finder #list-results .item::before,#detail .content-card::before,#detail .narrow-photo::before,#detail .button::before{display:none!important}
+#finder #list-results .item .bean-status-icon {filter:none}
+#finder:not([hidden]) #list-results .item{border-bottom:1px solid var(--border)!important;border-radius:0!important}
+#finder #list-results .item:is(.active,:hover) p{color:var(--text)}
+#finder #list-results .item:not(.active):hover{background:var(--panel)!important}
+#finder #list-results .entry-title{font:600 15.98px/1.55 var(--body)}
+#finder .entry-summary,#finder .entry-date{font:13.16px/1.45 var(--body)}
+#finder #bean-panel{position:absolute;top:calc(100% + 4px);right:0;left:auto;z-index:40;width:min(420px,calc(100vw - 54px));max-height:50dvh;overflow-y:auto;background:var(--panel);border-radius:6px}
+#finder #bean-panel .bean-options{max-height:35dvh}
+#finder footer{padding-block:14px 19px;min-height:64px;border-top:1px solid var(--border)}
+#finder #published,#finder #updated{font-size:12px;line-height:1.5;color:var(--muted);margin:0}
+#finder #see-results{gap:9px;color:var(--accent);font-size:14.1px;white-space:nowrap}
+.edition .select-menu{z-index:220!important;background:var(--panel)!important}
+#lightbox{z-index:500}
+.edition[data-view=read] #main,.edition[data-view=palette] #main{padding:calc(var(--bar) + clamp(18px,3.6dvh,50px)) var(--edge) calc(var(--foot) + 56px);margin:0 auto;max-width:1480px}
+.edition #main .workspace{display:block;width:100%;max-width:none;margin:0}
+.edition #main #detail{width:100%;min-width:0;max-width:none;margin:0 auto}
+.edition #detail .brew-title-row,.edition #detail .bean-title{width:100%;display:flex;align-items:baseline;gap:.5em;flex-wrap:wrap;justify-content:space-between;margin:0;text-shadow:none}
+.edition #detail .bean-title{justify-content:start;word-break:normal;overflow-wrap:anywhere}
+.edition #detail :is(.brew-title-row h2,.bean-title){font:700 clamp(26.32px,2.44vw,43.24px)/1.35 var(--heading);letter-spacing:-.022em;margin:0;max-width:100%;overflow-wrap:anywhere}
+.edition #detail .bean-title .bean-desktop-meta{font:15.04px var(--body);color:var(--caption)}
+.edition #detail .brew-date{font:16.92px var(--mono);color:var(--muted)}
+.edition #detail .brew-meta{display:flex;align-items:baseline;flex-wrap:wrap-reverse;gap:4px 28px;margin:.5em 0 1.3em}
+.edition #detail .brew-meta span:first-child{font:12.22px var(--mono);color:var(--caption);order:2}
+.edition #detail .brew-meta span+span{font:15.04px var(--body);color:var(--muted)}
+#detail .brew-header{width:100%;display:flex;flex-direction:row-reverse;align-items:center;gap:20px;justify-content:space-between;margin-bottom:20px}
+#detail .brew-header .button,#detail #bean-brews{color:var(--accent);border:0;padding:0;background:transparent;font:650 15.04px var(--body);flex:none}
+#detail .tabs{display:flex;gap:clamp(18px,2.6vw,44px);border:0;align-items:center;margin:0}
+#detail .tabs button{font:650 16.92px/1.4 var(--body);height:42px;color:var(--muted);padding:0;overflow:visible}
+#detail .tabs button[aria-selected=true]{color:var(--accent);border-color:currentColor}
+#detail .detail-layout,#detail .bean-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,26%);gap:clamp(26px,4vw,68px);align-items:start}
+.edition #detail .content-card,.edition #detail .narrow-photo{background:transparent;box-shadow:none;padding:0;margin:0;border-radius:0;border:0}
+.edition #detail .detail-body #tab-content{margin-top:0}
+#detail .detail-body{width:100%;min-width:0}
+#detail .evidence .gallery img{border-block:11px solid #11100e}
+#detail .gallery .select-control{scroll-margin:110px 0}
+#detail .gallery .select-control:focus-within{z-index:3}
+@media(min-width:991px) and (max-height:900px){#detail .evidence .gallery .select-control{order:-1}}
+html:has(.edition){scroll-padding-block:80px 100px}
+#detail :is(.brew-meta,.brew-title-row h2){padding-block:0}
+#detail .bean-title .bean-status-icon{align-self:center}
+#detail .tabs button[aria-selected=true]:after{background:var(--accent)}
+#detail .bean-information.content-card{padding:16px 0;border-top:1px solid var(--border)!important}
+#detail .brew-header .button:hover,#detail #bean-brews:hover{text-decoration:underline;text-underline-offset:4px}
+#detail :is(.evidence.content-card,.bean-photo.content-card){display:block;width:100%;position:sticky;top:calc(var(--bar) + 12px)}
+#detail .evidence>.gallery,#detail .bean-photo>.gallery{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;max-width:none}
+#detail .evidence .gallery .select-control,#detail .bean-photo .gallery .select-control{margin:0;width:100%}
+#detail .evidence .gallery{padding:0;background:none}
+#detail .gallery img{display:block;object-fit:contain;max-height:min(550px,55dvh);height:auto;width:100%;max-width:100%;background:#100f0e;border-radius:2px;box-shadow:0 5px 18px #0b09041a}
+#detail .gallery .select-trigger{background:transparent;border-width:0 0 1px;border-radius:0}
+#detail .narrow-photo{display:none}
+#detail .bean-layout,#detail .detail-layout{margin-block:20px}
+#detail .brew-annotated,#detail .annotated-summary{margin:0}
+#detail .detail-body .content-card{border-top:1px solid var(--border)!important;padding:24px 0}
+#detail .detail-body .stages-card{margin-top:18px}
+.edition #detail .review-field,.edition #detail .text-fields .text-field,.edition #detail .text-fields .text-value{height:auto;max-height:none;min-height:0;overflow:visible}
+.edition #detail .text-fields{gap:32px;align-items:start}
+.edition #detail .text-fields .text-value{padding:5px 0;color:var(--text);font:15.04px/1.7 var(--body);overflow-wrap:anywhere;background:transparent}
+.edition #detail .review-field .text-value{font-size:clamp(15.98px,1.19vw,20.68px);line-height:1.85}
+.edition #detail .text-fields label,.edition #detail .rating-row label{font:600 14.1px/1.65 var(--body);color:var(--muted)}
+.edition #detail .flavor-card{border-radius:4px;padding:6px 11px;font-size:14.1px}
+#detail .rating-row{margin-top:22px}
+#detail .rating-row .score .value{color:var(--accent)}
+#detail .official-recipe>summary{color:var(--muted)}
+#detail .official-recipe[open]>.details-body{padding:16px 0}
+#detail .brew-meta span{overflow-wrap:anywhere}
+#detail .caption.bean-mobile-meta{line-height:1.6}
+#finder .select-trigger{border-color:var(--border)!important}
+#finder #list-results .item:focus-visible{outline-offset:-2px}
+#detail .bean-records-panel{border-top:1px solid var(--border);margin-top:24px;padding-top:25px;width:100%}
+#detail .bean-records-panel h3{font:700 23.5px var(--heading);margin:0 0 12px}
+#detail .brew-card{background:transparent;border:none;border-radius:0;border-bottom:1px solid var(--border);padding:18px 0}
+#detail .brew-card.best strong,#detail .brew-card:hover strong{color:var(--accent)}
+#detail .bean-information .value{font-size:15.04px;line-height:1.6}
+#detail .bean-information .fields{row-gap:18px}
+#detail .official-recipe{margin-top:30px}
+#detail .official-recipe summary{font-size:16.92px}
+.edition #main #flavor-workspace{margin:0;padding:0;width:100%}
+.edition #main #flavor-frame{margin:0;width:100%;border:0;background:transparent}
+@media(max-width:990px){
+ #detail .detail-layout,#detail .bean-layout{grid-template-columns:minmax(0,1fr)}
+ #detail :is(.evidence.content-card,.bean-photo.content-card){display:none}
+ .edition #detail .narrow-photo{display:block;padding:16px 0;border-top:1px solid var(--border)}
+ .edition #detail .narrow-photo .gallery{margin:0 auto;max-width:430px}
+ .edition #detail .narrow-photo summary{color:var(--accent);font-weight:650}
+}
+@media(max-width:640px){
+ #finder{padding:0 15px}
+ #finder #list{min-height:145px;overflow:visible;margin-top:0}
+ #finder .mobile-filter-bar{margin-bottom:2px;margin-top:0;grid-template-columns:minmax(0,1fr) auto auto;gap:8px}
+ #finder .mobile-filter-panel{background:var(--panel);max-height:60dvh}
+ #finder #bean-panel{position:relative;width:100%;margin:8px 0;max-height:34dvh}
+ #finder #list-results .item{padding:11px 8px}
+ #finder .entry-summary,#finder .entry-date{font-size:12.22px}
+ #finder #see-results{font-size:13.16px;gap:4px}
+ #finder #published,#finder #updated{max-width:160px}
+ #finder footer{min-height:52px;padding:7px 0 12px}
+ #detail .tabs button{font-size:15.04px}
+ #detail .brew-header{gap:6px;flex-wrap:wrap;margin-bottom:10px}
+ .edition #detail .brew-title-row{display:block}
+ .edition #detail .brew-title-row h2,.edition #detail .bean-title{font-size:22.56px}
+ .edition #detail .brew-date{font-size:13.16px;margin-top:9px;display:inline-flex}
+ .edition #detail .brew-meta{gap:5px;margin-bottom:14px}
+ .edition #detail .brew-meta span+span{font-size:13.16px}
+ #detail .brew-header .button{font-size:13.16px}
+ .edition #detail .text-fields{gap:18px}
+ #detail .detail-layout,#detail .bean-layout{margin-block:8px}
+ .edition #detail .detail-body .content-card{padding-block:17px}
+ .edition #detail .bean-title{display:block}
+ .edition #detail .bean-title .bean-status-icon{margin-right:10px}
+ .edition #detail .flavor-card{font-size:13.16px}
+ .edition[data-view=palette] #main{padding-inline:8px}
+}

@@ -91,6 +91,110 @@
  function header(){const approved=data.flavors.filter(f=>f.status==='approved').length,uncolored=data.flavors.filter(f=>f.status==='uncolored').length,sca=data.flavors.filter(f=>reviewStatus(f)==='sca_pending').length;
   return `${!embedded?'<header class="standalone-brand"><div class="eyebrow">POUR OVER DATABASE</div><h2>风味色盘 · 只读预览</h2></header>':''}<div class="top"><div class="tabs"><button class="tab ${state.mode==='view'&&!state.tasted?'active':''}" data-mode="view">风味色盘</button><button class="tab ${tasting()?'active':''}" id="tasted-view">喝到过的风味</button>${!data.readonly?`<button class="tab ${state.mode==='pair'?'active':''}" data-mode="pair">配色确认</button><button class="tab ${state.mode==='add'?'active':''}" data-mode="add">添加风味</button>`:''}</div><div class="stats"><span><strong>${data.flavors.length}</strong>风味词</span><span><strong>${approved}</strong>已配色</span><span><strong>${uncolored}</strong>不配色</span><span><strong>${data.flavors.length-approved-uncolored-sca}</strong>待确认</span><span><strong>${sca}</strong>SCA待确认</span></div></div>`;
  }
+ // Reuse the read-only color engine. Move its controls into the folio spread.
+function sizePalette(){
+ const parentBox=window.frameElement;
+ if(!parentBox)return;
+ const view=parent.innerHeight-parent.document.querySelector('#topline').offsetHeight-12;
+ document.documentElement.style.setProperty('--view',Math.round(view)+'px');
+ height();
+}
+function preparePalette(){
+ sizePalette();
+ const wheel=$('.viewer-wheel-panel'),list=$('.layout>.panel:last-child'),toolbar=$('.toolbar');
+ const nav=$('.top .tabs');
+ const inventory=$('.top .stats'),filters=document.createElement('details');
+ filters.className='tuning';
+ filters.innerHTML='<summary>选项</summary><div class="preferences"></div>';
+ const preferences=filters.lastElementChild;
+ preferences.append(inventory,...toolbar.querySelectorAll('label'),$('.viewer-controls'));
+ toolbar.append(filters);
+ toolbar.querySelector('.note')?.remove();
+ const disc=$('#palette-wrap'),spread=document.createElement('div');
+ spread.className='wheel-spread';
+ nav.setAttribute('aria-orientation','vertical');
+ nav.querySelector('#tasted-view').textContent='喝到的风味';
+ disc.before(spread);
+ spread.append(nav,disc);
+ wheel.append($('.panel-head'));
+ const heading=wheel.querySelector('h2');
+ heading.textContent=tasting()?'圆点越大，喝到的包数越多':'点选色盘，查看相近的风味';
+ wheel.querySelector('.hint').remove();
+ list.prepend($('#detail'),toolbar);
+ $('.top').remove();
+ filters.addEventListener('toggle',()=>{
+  height();
+  if(!filters.open||!window.frameElement)return;
+  requestAnimationFrame(()=>{
+   const pane=parent.document.querySelector('#main');
+   const bottom=window.frameElement.getBoundingClientRect().top+preferences.getBoundingClientRect().bottom;
+   const diff=bottom-pane.getBoundingClientRect().bottom+14;
+   if(diff>0)pane.scrollBy({top:diff,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+  });
+ });
+ $('.shell').onkeydown=e=>{if(e.key==='Escape')filters.open=false};
+ document.onclick=e=>{if(!filters.contains(e.target))filters.open=false};
+}
+function syncPalette(fs){
+ if(!fs.some(f=>f.id===state.selected)){
+  const first=fs.find(f=>f.status==='approved'&&used(f))||fs[0];
+  state.selected=first?.id||null;
+ }
+ const f=currentFlavor();
+ if(f&&(!f.beanIds.length||!f.brewIds.length)){
+  if(f.brewIds.length)state.recordKind='brews';
+  else if(f.beanIds.length)state.recordKind='beans';
+ }
+}
+function colorCard(node,f){
+ const hex=displayed(f);
+ node.classList.toggle('plain',!hex);
+ node.classList.toggle('candidate',!!hex&&!actual(f));
+ if(!hex){node.style.removeProperty('--paper');node.style.removeProperty('--ink');return}
+ const [r,g,b]=hex.slice(1).match(/../g).map(c=>parseInt(c,16));
+ node.style.setProperty('--paper',hex);
+ node.style.setProperty('--ink',r*.299+g*.587+b*.114>150?'#241919':'#fff9ef');
+}
+function styleRows(fs){
+ const list=$('#flavor-list');
+ const active=list.querySelector('.selected');
+ for(const [i,b] of [...list.querySelectorAll('[data-flavor]')].entries()){
+  const f=fs[i],hex=actual(f);
+  if(hex)b.style.setProperty('--color',hex);
+  colorCard(b,f);
+  const meta=b.querySelector('.row-meta'),split=meta.querySelector('br');
+  if(split){split.nextSibling?.remove();split.remove()}
+  const description=[f.name,f.english||f.category,meta.textContent,displayed(f)||'未配色'].filter(Boolean).join(' · ');
+  b.setAttribute('title',description);
+  b.setAttribute('aria-label',description);
+  b.setAttribute('aria-pressed',String(f.id===state.selected));
+ }
+ if(active){
+  const diff=active.getBoundingClientRect().top-list.getBoundingClientRect().top;
+  if(diff<5||diff+active.offsetHeight>list.clientHeight-5)list.scrollTop+=diff-10;
+ }else list.scrollTop=0;
+}
+function paintSelection(f){
+ const color=f&&actual(f);
+ $('#detail').style.setProperty('--color',color||'#ab957e');
+
+ queueMicrotask(()=>{
+  if(!f||!$('#detail h3'))return;
+  const title=$('#detail h3');
+  colorCard(title,f);
+  const name=document.createElement('span');
+  name.textContent=title.textContent;
+  title.replaceChildren(name);
+  const lang=f.english||f.category;
+  if(lang){
+   const english=document.createElement('em');english.textContent=lang;
+   $('#detail h3').after(english);
+  }
+  const hint=$('#detail .source-note');
+  if(hint)hint.title=hint.textContent;
+ });
+}
+
  function viewer(){return `<div class="toolbar"><input class="search" id="query" type="search" placeholder="搜索风味、中英文名或分类…" aria-label="搜索风味" value="${escape(state.query)}"><select id="scope" aria-label="风味范围"><option value="all">全部风味</option><option value="used">我的记录中出现</option><option value="approved">已配色</option><option value="uncolored">不配色</option><option value="pending">待确认</option><option value="sca_pending">SCA待确认</option></select>${(!data.readonly||data.previewCandidates)?`<label><input id="pending" type="checkbox" ${state.showPending?'checked':''}>候选预览</label><label><input id="sca-pending" type="checkbox" ${state.showSca?'checked':''}>显示SCA待确认风味</label>`:''}<span class="note">${viewCopy('位置忽略明暗 · 色点保留真实颜色','大小表示包豆数 · 半透明显示')}</span></div><div class="layout"><section class="panel viewer-wheel-panel"><div class="panel-head"><h2>${tasting()?'喝到过的风味':'用颜色寻找风味'}</h2><button class="view-clear" id="clear">清除区域选择</button></div><p class="hint">${viewCopy('悬停查看附近风味，点击选中；色点保留真实颜色。','圆越大，喝到该风味的豆子包数越多；半透明圆可重叠，点击区域后从右侧列表逐项查看。')}</p>${paletteMarkup()}<div class="viewer-controls"><div class="viewer-sliders"><div><label for="view-brightness">明度（HSV V）<span id="view-brightness-value">${(state.viewBrightness*100).toFixed(1)}%</span></label><input id="view-brightness" type="range" min="0" max="100" step="0.1" value="${state.viewBrightness*100}"></div><div><label for="radius-control">选取半径<span id="radius-value">${state.radius}</span></label><input id="radius-control" type="range" min="8" max="42" value="${state.radius}" aria-label="选取半径"></div></div><div class="legend viewer-legend"><span><i></i>已确认</span>${(!data.readonly||data.previewCandidates)?'<span title="虚线仅为候选预览，须逐项确认后才保存。"><i class="dashed"></i>候选色 · 待确认</span>':''}<span class="legend-hint" title="相同色相和饱和度的深浅色可能重叠；点击附近区域可一起选中。灰阶集中在中心，不配色的词条保留在列表中。">位置忽略明暗 · 可选中附近多个风味</span></div></div></section><section class="panel"><div class="panel-head"><h2 id="list-title">风味列表</h2><span id="list-count" class="badge"></span></div><div class="list" id="flavor-list"></div><div id="detail"></div></section></div>`;}
  function pairEditor(){return `<div class="toolbar"><p class="hint">每一项配色都由你确认。也可以明确选择「不配色」，原始风味描述不变。</p></div><div class="pair-layout"><section class="panel pair-list-panel"><label class="search-label" for="pair-query">查找待处理风味</label><input id="pair-query" type="search" placeholder="搜索风味…" value="${escape(state.pairQuery)}"><div class="toolbar"><select id="pair-status" aria-label="配色状态"><option value="pending">待确认</option><option value="sca_pending">SCA待确认</option><option value="approved">已配色</option><option value="uncolored">不配色</option><option value="all">全部状态</option></select><select id="pair-scope" aria-label="配色词条来源"><option value="used">我的风味</option><option value="all">全部（含 SCA 参考）</option></select></div><div class="list pair-list" id="pair-list"></div></section><section class="panel"><div class="panel-head"><h2>选择颜色</h2><span class="badge">仅预览，确认后保存</span></div><p class="hint">点击色盘选色，再调整明度；也可直接输入 HEX。</p>${paletteMarkup(true)}<label class="slider-label" for="brightness">明度（HSV V）<span id="brightness-value"></span></label><input type="range" id="brightness" min="0" max="100" step="0.1" aria-label="颜色明度"><div class="hex-row"><input id="native-color" type="color" aria-label="系统取色器"><input id="hex" type="text" maxlength="7" aria-label="HEX 色号" placeholder="#RRGGBB"></div><div id="pair-controls"></div><p class="scope-note">色盘标记仍展示其他词条的真实颜色，位置不随明度变化。</p></section><section class="panel" id="pair-detail"></section></div>`;}
  function referenceSummary(){return '已选：'+(state.newRefs.map(id=>data.flavors.find(f=>f.id===id)?.name).filter(Boolean).join('、')||'无');}
@@ -101,7 +205,7 @@
   picker?.display(color);
   drawPalette(fromPhoto);height();
  }
- function fitViewer(){
+ function fitViewer(){if(publicEmbed){sizePalette();return;}
   if(state.mode!=='view')return;
   const panel=$('.layout>.panel'),wheel=$('#palette-wrap');if(!panel||!wheel)return;
   if(publicEmbed&&innerWidth<=800){wheel.style.maxWidth='100%';height();return;}
@@ -166,7 +270,7 @@
   if(state.mode==='pair'){const layout=$('.pair-layout');layout.append(layout.firstElementChild);layout.insertBefore($('#pair-detail'),layout.firstElementChild);}
   app.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{state.mode=b.dataset.mode;if(state.mode==='view')state.tasted=false;state.message='';render();});
   $('#tasted-view').onclick=()=>{state.mode='view';state.tasted=true;state.scope='all';state.query='';state.region=null;state.selected=null;state.recordKind='brews';render();};
-  if(state.mode==='view')bindViewer();else if(state.mode==='add')bindAdd();else bindPair();
+  if(state.mode==='view'){preparePalette();bindViewer();}else if(state.mode==='add')bindAdd();else bindPair();
   drawPalette();bindPalette();height();requestAnimationFrame(fitViewer);
  }
  function bindScale(){
@@ -202,16 +306,16 @@
   $('#radius-control').oninput=e=>{state.radius=Number(e.target.value);$('#radius-value').textContent=state.radius;updateView();selection(state.region);};
   $('#clear').onclick=()=>{state.region=null;selection(null);updateView();};updateView();
  }
- function updateView(){const fs=pickedFlavors();if(!fs.some(f=>f.id===state.selected))state.selected=null;$('#list-title').textContent=state.region?'附近的风味':tasting()?'喝到的风味':'风味列表';$('#list-count').textContent=`${fs.length} 个`;
+ function updateView(){const fs=pickedFlavors();syncPalette(fs);$('#list-title').textContent=state.region?'附近的风味':tasting()?'喝到的风味':'风味列表';$('#list-count').textContent=`${fs.length} 个`;
   $('#flavor-list').innerHTML=fs.length?fs.map(f=>row(f)).join(''):'<p class="empty">这里暂时没有匹配的风味。试试其他区域或更大的选取半径。</p>';
   $('#flavor-list').querySelectorAll('[data-flavor]').forEach(b=>b.onclick=()=>{
    state.selected=b.dataset.flavor;
    const color=displayed(currentFlavor());
    if(color){state.viewBrightness=toHSV(color).v;$('#view-brightness').value=state.viewBrightness*100;$('#view-brightness-value').textContent=(state.viewBrightness*100).toFixed(1)+'%';}
    publicMessage({type:'public-flavors:select',id:state.selected});updateView();drawPalette();
-  });renderDetail();height();
+  });styleRows(fs);renderDetail();height();
  }
- function renderDetail(){const f=currentFlavor();if(!f){$('#detail').innerHTML='<div class="detail"><p class="muted">选择一个风味，查看官方标注的豆子与实际记录它的冲煮。</p></div>';return;}
+ function renderDetail(){const f=currentFlavor();paintSelection(f);if(!f){$('#detail').innerHTML='<div class="detail"><p class="muted">选择一个风味，查看官方标注的豆子与实际记录它的冲煮。</p></div>';return;}
   const col=displayed(f);$('#detail').innerHTML=`<div class="detail"><div class="detail-title">${swatch(col)}<div><h3>${escape(f.name)}</h3><small>${escape(col||'未配色')} · ${statusText(f)}</small></div>${!data.readonly?'<button id="detail-pair" '+(sending?'disabled':'')+'>配色</button>':''}</div><div class="record-tabs"><button data-record-kind="beans" class="${state.recordKind==='beans'?'active':''}">官方标注 · ${f.beanIds.length} 包豆</button><button data-record-kind="brews" class="${state.recordKind==='brews'?'active':''}">实际喝到 · ${f.brewIds.length} 杯</button></div><div class="records" id="records"></div><p class="source-note">官方标注不自动算作实际喝到。这里只统计各记录已关联的风味卡。</p></div>`;
   if($('#detail-pair'))$('#detail-pair').onclick=()=>{state.mode='pair';state.pairId=f.id;state.pairQuery='';state.pairStatus='all';state.pairScope='all';state.pick=toHSV(actual(f)||f.candidate_hex||'#D8A165');state.message='';render();$('#pair-list .selected')?.scrollIntoView({block:'nearest'});$('.top').scrollIntoView({block:'start'});};
   $('#detail').querySelectorAll('[data-record-kind]').forEach(b=>b.onclick=()=>{state.recordKind=b.dataset.recordKind;renderDetail();height();});
