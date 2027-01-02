@@ -92,9 +92,19 @@
   return `${!embedded?'<header class="standalone-brand"><div class="eyebrow">POUR OVER DATABASE</div><h2>风味色盘 · 只读预览</h2></header>':''}<div class="top"><div class="tabs"><button class="tab ${state.mode==='view'&&!state.tasted?'active':''}" data-mode="view">风味色盘</button><button class="tab ${tasting()?'active':''}" id="tasted-view">喝到过的风味</button>${!data.readonly?`<button class="tab ${state.mode==='pair'?'active':''}" data-mode="pair">配色确认</button><button class="tab ${state.mode==='add'?'active':''}" data-mode="add">添加风味</button>`:''}</div><div class="stats"><span><strong>${data.flavors.length}</strong>风味词</span><span><strong>${approved}</strong>已配色</span><span><strong>${uncolored}</strong>不配色</span><span><strong>${data.flavors.length-approved-uncolored-sca}</strong>待确认</span><span><strong>${sca}</strong>SCA待确认</span></div></div>`;
  }
  // Reuse the read-only color engine. Move its controls into the folio spread.
+function paletteLabels(){
+ const compact=parent.matchMedia('(max-width:875px)').matches;
+ document.documentElement.classList.toggle('phone-palette',compact);
+ const label=(node,text)=>{if(node&&node.textContent!==text)node.textContent=text};
+ const tasted=compact?'喝到的':'喝到的风味';
+ label($('.tab[data-mode="view"]'),compact?'风味':'风味色盘');
+ label($('#tasted-view'),tasted);
+ if(tasting()&&!state.region)label($('#list-title'),tasted);
+}
 function sizePalette(){
  const parentBox=window.frameElement;
  if(!parentBox)return;
+ if(publicEmbed)paletteLabels();
  const view=parent.innerHeight-parent.document.querySelector('#topline').offsetHeight-12;
  document.documentElement.style.setProperty('--view',Math.round(view)+'px');
  height();
@@ -113,7 +123,7 @@ function preparePalette(){
  const disc=$('#palette-wrap'),spread=document.createElement('div');
  spread.className='wheel-spread';
  nav.setAttribute('aria-orientation','vertical');
- nav.querySelector('#tasted-view').textContent='喝到的风味';
+ if(!publicEmbed)nav.querySelector('#tasted-view').textContent='喝到的风味';
  disc.before(spread);
  spread.append(nav,disc);
  wheel.append($('.panel-head'));
@@ -156,6 +166,7 @@ function colorCard(node,f){
  node.style.setProperty('--ink',r*.299+g*.587+b*.114>150?'#241919':'#fff9ef');
 }
 function styleRows(fs){
+ if(publicEmbed&&tasting()&&!state.region)paletteLabels();
  const list=$('#flavor-list');
  const active=list.querySelector('.selected');
  for(const [i,b] of [...list.querySelectorAll('[data-flavor]')].entries()){

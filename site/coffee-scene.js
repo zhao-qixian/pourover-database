@@ -18,13 +18,14 @@
 // the softer, low-resolution background while the live archive is mounting.
 // Never snapshot the page or run a full-screen animated blur.
 let arrival=null;
-function enterArchive(next){
- const fromCover=current==='impressions'&&document.body.dataset.view==='welcome';
+function enterArchive(next,fromPanel=false){
+ const toCover=next==='impressions'&&(current!=='impressions'||fromPanel);
+ const toCards=current==='impressions'&&document.body.dataset.view==='welcome'&&['brews','beans'].includes(next);
  arrival?.();
- if(!fromCover||!['brews','beans'].includes(next)||document.hidden||
+ if((!toCover&&!toCards)||document.hidden||
     matchMedia('(prefers-reduced-motion:reduce)').matches||!foreground.animate)return;
  const sheet=document.getElementById('spread');
- if(!sheet)return;
+ if(!toCover&&!sheet)return;
  const effects=[];
  const play=(node,frames,duration,easing='cubic-bezier(.31,.08,.25,1)')=>{
   if(!node?.animate)return;
@@ -36,15 +37,30 @@ function enterArchive(next){
   arrival=null;
   for(const animation of effects)animation.cancel();
   foreground.hidden=current!=='impressions';
+  background.hidden=current==='impressions';
   foreground.inert=false;
   foreground.style.removeProperty('z-index');
   foreground.style.removeProperty('pointer-events');
  }
  arrival=reset;
  try{
-  foreground.hidden=false;foreground.inert=true;
-  foreground.style.zIndex='1';foreground.style.pointerEvents='none';
+  foreground.hidden=false;
   const cover=foreground.contentDocument;
+  if(toCover){
+   // The original artwork stays interactive while it settles over the backdrop.
+   background.hidden=false;
+   const settle=play(foreground,[
+    {opacity:0,transform:'translate(-2.4%,-1.6%) scale(1.065)'},
+    {opacity:1,transform:'none'}
+   ],210,'cubic-bezier(.22,.61,.36,1)');
+   play(cover?.querySelector('.identity'),[
+    {opacity:0,translate:'0 6px'},{opacity:1,translate:'0 0'}
+   ],210,'ease-out');
+   settle.onfinish=reset;settle.oncancel=reset;
+   return;
+  }
+  foreground.inert=true;
+  foreground.style.zIndex='1';foreground.style.pointerEvents='none';
   for(const node of cover?.querySelectorAll('.identity,#tooltip')||[]){
    play(node,[{opacity:1,translate:'0 0'},{opacity:0,translate:'0 -12px'}],116,'ease-out');
   }
@@ -56,9 +72,13 @@ function enterArchive(next){
   last.onfinish=reset;last.oncancel=reset;
  }catch{reset()}
 }
+// Closing an editor panel over the cover does not trigger a route change.
+foreground.addEventListener('impression:reveal',()=>{
+ if(current==='impressions')enterArchive(current,true);
+});
 
  window.updateImpression=(data,page,v)=>{
-  enterArchive(page);current=page;colors=data;foreground.hidden=page!=='impressions'&&!arrival;background.hidden=!['brews','beans','flavors'].includes(page);
+  enterArchive(page);current=page;colors=data;foreground.hidden=page!=='impressions'&&!arrival;background.hidden=!arrival&&!['brews','beans','flavors'].includes(page);
   if(version!==v){version=v;background.src='./impression/index.html?background=1&theme='+theme()+'&v='+v;foreground.src='./impression/index.html?theme='+theme()+'&v='+v}
   schedule();
  };
