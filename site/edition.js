@@ -50,6 +50,7 @@ function createColumns({searchIcon,arrow,filterIcon,notes,activate,openFinder,mo
  document.querySelector('#main').prepend(root);
  const reduced=matchMedia('(prefers-reduced-motion:reduce)');
  const phone=matchMedia('(max-width:875px)');
+ const nativeCurve=CSS.supports('animation-timeline:view(block)');
  // Move both scrollports as a single unit. They leave the viewport with
  // the recipe heading, so nothing covers the full-width timeline below it.
  function mount(){
@@ -198,7 +199,7 @@ function createColumns({searchIcon,arrow,filterIcon,notes,activate,openFinder,mo
   const s={kind,element:el,roll,track,rows:[],index:0,remember,show,paint,reveal,clear,advance,stop,reset(){stamp='';windowKey=''}};
   // Keep the velocity and turn the same spring towards the newest record.
   // Never queue a fresh animation on every wheel event.
-  let flight=0,goal=0,yNow=0,speed=0,lastTime=0,arc=null;
+  let flight=0,goal=0,yNow=0,speed=0,lastTime=0,arc=null,manualCurve=false;
   function stop(){
    cancelAnimationFrame(flight);flight=0;speed=0;el.classList.remove('gliding');
   }
@@ -214,7 +215,7 @@ function createColumns({searchIcon,arrow,filterIcon,notes,activate,openFinder,mo
    if(Math.round(yNow)!==before)roll.scrollTop=yNow;
    // The three-row overscan covers sub-row movement. Only reconcile the
    // virtual window as it reaches a new row or the end of the glide.
-   if(arc||Math.floor(yNow/step)!==Math.floor(top))paint();
+   if(arc||manualCurve||Math.floor(yNow/step)!==Math.floor(top))paint();
    flight=requestAnimationFrame(glide);
   }
   function follow(y){
@@ -286,6 +287,7 @@ function createColumns({searchIcon,arrow,filterIcon,notes,activate,openFinder,mo
    step=parseFloat(getComputedStyle(track).getPropertyValue('--step'))||116;
    visible=roll.clientHeight;
    const wasArc=!!arc;
+   manualCurve=!nativeCurve&&isOpen()&&!phone.matches&&!reduced.matches;
    arc=isOpen()&&phone.matches&&visible?fanPath(track,roll.clientWidth,visible,step,focusLane===kind):null;
    if(wasArc&&!arc)resetPath(track);
    if(wasArc!==!!arc)windowKey='';
@@ -318,6 +320,16 @@ function createColumns({searchIcon,arrow,filterIcon,notes,activate,openFinder,mo
    }
    if(!move)paint();
   }
+  function placeCards(){
+   if(arc)return arc.place(track,top);
+   if(!manualCurve)return;
+   // Browsers without view timelines reuse the virtual list's measured rows.
+   const half=Math.max(1,(visible/step-1)/2);
+   for(const item of track.children){
+    const u=(Number(item.dataset.index)-top-half)/half;
+    item.style.setProperty('--bend',Math.max(-1,1-2*u*u).toFixed(3));
+   }
+  }
   function paint(){
    frame=0;if(!step||mode==='hidden')return;
    remember();
@@ -335,7 +347,7 @@ function createColumns({searchIcon,arrow,filterIcon,notes,activate,openFinder,mo
    const highlight=!isOpen()||chosen;
    const compact=chosen&&phone.matches;
    const key=[first,last,keep,hot,highlight,compact].join(':');
-   if(windowKey===key){arc?.place(track,top);return}
+   if(windowKey===key){placeCards();return}
    windowKey=key;
    const held=new Map();
    for(const entry of [...track.children]){
@@ -360,7 +372,7 @@ function createColumns({searchIcon,arrow,filterIcon,notes,activate,openFinder,mo
     if(!picked&&link.hasAttribute('aria-current'))link.removeAttribute('aria-current');
     node=item.nextElementSibling;
    }
-   arc?.place(track,top);
+   placeCards();
   }
   function apply(){
    if(mode!=='deck')return;

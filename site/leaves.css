@@ -426,7 +426,7 @@ body[data-stack=fan] #spread .index-card .open:after{content:"";position:absolut
  #spread .index-tail{grid-row:3;gap:7px}
  #spread .samples{gap:4px}
  #spread .samples .flavor-card{font-size:12px;padding-inline:6px}
- #spread .lane .index-card .open:has(.index-photo){padding-right:var(--mx)!important}
+ #spread .lane:where(:not(.rear)) .index-card .open:has(.index-photo){padding-right:var(--mx)!important}
  #spread .index-card.picked .open:has(.index-photo) :is(.index-name,.index-notes),
  #spread[data-mode=deck] .index-card.preview:hover .open:has(.index-photo) :is(.index-name,.index-notes){margin-right:56px}
  #spread .lane .index-card .index-photo{width:39px;height:47px;right:17px;top:36px;padding:2px}
@@ -502,6 +502,29 @@ html[data-theme] #spread .rear .index-card .bean-status-icon{filter:none}
 #spread .rear .index-card .open>:is(.index-date,.index-heading,.index-tail){opacity:.76}
 #spread .rear .index-card:hover .open>:is(.index-date,.index-heading,.index-tail){opacity:1}
 #spread .rear .no-match{margin-left:var(--before);margin-right:var(--after);font-size:12px}
+
+/* Both stacks follow the same shallow curve. Expand the scrollport for the
+   edges and shadows, leaving the card width and the reading pane unchanged. */
+@media (width > 875px){
+ #spread[data-mode=read] .lane{--bow:min(.9vw,1.5dvh,16px)}
+ #spread[data-mode=read] .roll{margin-inline:calc(-1 * var(--bow))}
+ #spread[data-mode=read] .sheets{margin-inline:var(--bow)}
+ /* Let the exposed edges of the back stack receive their own clicks and wheel events. */
+ #spread[data-mode=read] .front{pointer-events:none}
+ #spread[data-mode=read] .front :is(.lane-head,.open,.no-match){pointer-events:auto}
+ @supports (animation-timeline:view(block)){
+  #spread[data-mode=read] .index-card{
+   animation:shelf-bow auto linear(0,.36,.64,.84,.96,1,.96,.84,.64,.36,0) both;
+   animation-timeline:view(block var(--step))}
+ }
+ @supports not (animation-timeline:view(block)){
+  #spread[data-mode=read] .index-card{transform:translateX(calc(var(--bow) * var(--bend,0)))}
+ }
+}
+@keyframes shelf-bow{
+ from{transform:translateX(calc(-1 * var(--bow)))}
+ to{transform:translateX(var(--bow))}
+}
 @media(max-width:1250px){
  html body.edition[data-view=read]{--side:1.6vw;--gutter:1vw;--shelf-width:40vw}
  #spread{--peel:30%}
